@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#05090F">
+<meta name="color-scheme" content="dark">
+<title>SIGNAL · Consola de evaluación autorizada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0C1116; --surface:#141B22; --surface-2:#1B242D; --surface-3:#222D38;
+    --line:#283440; --line-soft:#1F2832;
+    --text:#DCE3EA; --muted:#7E8C99; --muted-2:#5C6975;
+    --accent:#46B1C9; --accent-dim:#2C6A78;
+    --crit:#E5484D; --high:#F0883E; --med:#E0B83C; --low:#57B97A; --info:#5B8DEF;
+    --display:"Space Grotesk",sans-serif; --body:"Inter",sans-serif; --mono:"JetBrains Mono",monospace;
+    --r:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;overscroll-behavior:none}
+  html{background:#05090F !important;min-height:100%;color-scheme:dark}
+  body{
+    background:#05090F !important; color:var(--text); font-family:var(--body); min-height:100vh;
+    font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  body::before{content:none}
+  .app{position:relative;z-index:1;display:flex;min-height:100vh;background:#05090F}
+
+  /* ---------- Rail ---------- */
+  .rail{
+    width:236px;flex:0 0 236px;background:var(--surface);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;position:sticky;top:0;height:100vh;
+  }
+  .brand{padding:22px 22px 18px;border-bottom:1px solid var(--line)}
+  .wordmark{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.14em;display:flex;align-items:center;gap:10px}
+  .wordmark .dot{width:9px;height:9px;border-radius:2px;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  .tagline{font-size:11px;color:var(--muted);margin-top:6px;letter-spacing:.02em}
+  nav{padding:14px 12px;display:flex;flex-direction:column;gap:3px;flex:1;overflow:auto}
+  .nav-eyebrow{font-family:var(--mono);font-size:10px;color:var(--muted-2);letter-spacing:.18em;padding:10px 12px 6px;text-transform:uppercase}
+  .nav-btn{
+    display:flex;align-items:center;gap:11px;width:100%;text-align:left;cursor:pointer;
+    background:transparent;border:none;color:var(--muted);font-family:var(--body);font-size:13.5px;
+    padding:9px 12px;border-radius:8px;transition:.15s;font-weight:500;
+  }
+  .nav-btn .idx{font-family:var(--mono);font-size:10px;color:var(--muted-2);width:18px}
+  .nav-btn:hover{background:var(--surface-2);color:var(--text)}
+  .nav-btn.active{background:var(--surface-3);color:var(--text)}
+  .nav-btn.active .idx{color:var(--accent)}
+  .nav-btn.active{box-shadow:inset 2px 0 0 var(--accent)}
+  .rail-foot{padding:14px 18px;border-top:1px solid var(--line);font-size:10.5px;color:var(--muted-2);line-height:1.45;font-family:var(--mono)}
+  .rail-foot b{color:var(--low);font-weight:500}
+
+  /* ---------- Main ---------- */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 28px;border-bottom:1px solid var(--line);background:rgba(20,27,34,.7);backdrop-filter:blur(6px);
+    position:sticky;top:0;z-index:5;
+  }
+  .topbar h1{font-family:var(--display);font-weight:600;font-size:17px;margin:0;letter-spacing:.01em}
+  .topbar .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .auth-badge{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;color:var(--low);
+    border:1px solid var(--accent-dim);background:rgba(87,185,122,.07);padding:6px 11px;border-radius:20px;letter-spacing:.04em;white-space:nowrap}
+  .auth-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--low);box-shadow:0 0 8px var(--low)}
+  .view{padding:26px 28px 60px;max-width:1080px}
+  .view[hidden]{display:none}
+
+  /* ---------- Shared ---------- */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+  .card-pad{padding:18px}
+  h2.sec{font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.02em;margin:0 0 3px}
+  .sec-note{color:var(--muted);font-size:12.5px;margin:0 0 16px}
+  label.f{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  input[type=text],select,textarea{
+    width:100%;background:var(--ink);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:9px 11px;font-family:var(--body);font-size:13.5px;transition:.15s;
+  }
+  textarea{resize:vertical;min-height:62px;font-family:var(--mono);font-size:12.5px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(70,177,201,.13)}
+  .btn{cursor:pointer;border:1px solid var(--accent-dim);background:rgba(70,177,201,.1);color:var(--accent);
+    font-family:var(--body);font-weight:600;font-size:13px;padding:9px 16px;border-radius:8px;transition:.15s}
+  .btn:hover{background:rgba(70,177,201,.18)}
+  .btn.ghost{border-color:var(--line);background:transparent;color:var(--muted)}
+  .btn.ghost:hover{color:var(--text);border-color:var(--muted-2)}
+  .btn.sm{padding:5px 10px;font-size:11.5px}
+
+  /* severity language (signature) */
+  .sev-chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;font-weight:500;
+    padding:3px 8px;border-radius:5px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  .sev-chip::before{content:"";width:7px;height:7px;border-radius:2px;background:currentColor}
+  .sev-crit{color:var(--crit);background:rgba(229,72,77,.1)}
+  .sev-high{color:var(--high);background:rgba(240,136,62,.1)}
+  .sev-med{color:var(--med);background:rgba(224,184,60,.1)}
+  .sev-low{color:var(--low);background:rgba(87,185,122,.1)}
+  .sev-info{color:var(--info);background:rgba(91,141,239,.1)}
+  .spine{position:relative}
+  .spine::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px}
+  .spine.s-crit::before{background:var(--crit)} .spine.s-high::before{background:var(--high)}
+  .spine.s-med::before{background:var(--med)} .spine.s-low::before{background:var(--low)} .spine.s-info::before{background:var(--info)}
+
+  .pill{font-family:var(--mono);font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:2px 7px;letter-spacing:.05em}
+
+  /* ---------- ATT&CK ---------- */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+  .toolbar input{max-width:280px}
+  .matrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:12px}
+  .tactic{padding:14px}
+  .tactic h3{font-family:var(--display);font-size:13px;font-weight:600;margin:0 0 2px;display:flex;justify-content:space-between;align-items:center}
+  .tactic .tid{font-family:var(--mono);font-size:10px;color:var(--accent)}
+  .tactic .tcount{font-family:var(--mono);font-size:10px;color:var(--muted-2)}
+  .tech{border-top:1px solid var(--line-soft);padding:9px 0;cursor:pointer}
+  .tech:hover .tech-name{color:var(--accent)}
+  .tech-id{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .tech-name{font-size:12.5px;font-weight:500;transition:.15s}
+  .tech-detail{font-size:11.5px;color:var(--muted);margin-top:5px;display:none}
+  .tech.open .tech-detail{display:block}
+  .tech-detail .det-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--low);text-transform:uppercase}
+
+  /* checklist con manual (módulo Auditoría) */
+  .acheck{border:1px solid var(--line-soft);border-radius:8px;margin-bottom:6px;overflow:hidden}
+  .acheck-head{display:flex;align-items:center;gap:11px;padding:9px 11px;cursor:pointer;transition:.12s}
+  .acheck-head:hover{background:var(--surface-2)}
+  .acheck input{width:16px;height:16px;accent-color:var(--accent);flex:0 0 auto;cursor:pointer}
+  .acheck-title{font-size:12.5px;flex:1}
+  .acheck.done .acheck-title{color:var(--muted-2);text-decoration:line-through}
+  .acheck-chev{font-family:var(--mono);font-size:11px;color:var(--muted-2);transition:.2s}
+  .acheck.open .acheck-chev{transform:rotate(90deg);color:var(--accent)}
+  .acheck-manual{display:none;padding:4px 14px 14px 38px;border-top:1px solid var(--line-soft);background:var(--ink)}
+  .acheck.open .acheck-manual{display:block}
+  .man-block{margin-top:11px}
+  .man-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+  .man-label.q{color:var(--accent)} .man-label.c{color:var(--med)} .man-label.b{color:var(--low)}
+  .man-text{font-size:12px;color:var(--text);line-height:1.55}
+  .man-text code{font-family:var(--mono);font-size:11px;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--text)}
+
+  /* ---------- Engagement ---------- */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .warn{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--high);background:rgba(240,136,62,.07);
+    border-radius:8px;padding:12px 14px;font-size:12.5px;color:var(--text);margin-bottom:16px}
+  .warn .ic{color:var(--high);font-family:var(--mono);font-weight:700;font-size:15px;line-height:1.2}
+  .progress-wrap{margin:18px 0}
+  .progress-bar{height:7px;background:var(--ink);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent-dim),var(--accent));transition:width .4s;width:0}
+  .phase{margin-top:14px}
+  .phase-head{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:13px;font-weight:600;margin-bottom:6px}
+  .phase-head .pnum{font-family:var(--mono);font-size:10px;color:var(--accent);border:1px solid var(--accent-dim);border-radius:5px;padding:2px 6px}
+  .phase-head .pdone{font-family:var(--mono);font-size:10.5px;color:var(--muted-2);margin-left:auto}
+  .check{display:flex;align-items:center;gap:11px;padding:8px 11px;border:1px solid var(--line-soft);border-radius:7px;margin-bottom:5px;cursor:pointer;transition:.12s}
+  .check:hover{border-color:var(--line);background:var(--surface-2)}
+  .check input{width:16px;height:16px;accent-color:var(--accent);flex:0 0 auto;cursor:pointer}
+  .check span{font-size:12.5px}
+  .check.done span{color:var(--muted-2);text-decoration:line-through}
+
+  /* ---------- Calculators ---------- */
+  .calc-grid{display:grid;grid-template-columns:1.3fr .9fr;gap:18px;align-items:start}
+  .metric-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px}
+  .seg{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .seg button{flex:1;min-width:54px;cursor:pointer;background:var(--ink);border:1px solid var(--line);color:var(--muted);
+    font-family:var(--mono);font-size:11px;padding:7px 4px;border-radius:6px;transition:.12s}
+  .seg button:hover{color:var(--text);border-color:var(--muted-2)}
+  .seg button.on{background:rgba(70,177,201,.14);border-color:var(--accent);color:var(--accent)}
+  .score-readout{position:sticky;top:90px;text-align:center;padding:24px 18px}
+  .score-num{font-family:var(--display);font-weight:700;font-size:58px;line-height:1;letter-spacing:-.02em}
+  .score-sev{margin-top:10px;font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+  .score-vector{margin-top:16px;font-family:var(--mono);font-size:11px;color:var(--muted);word-break:break-all;
+    background:var(--ink);border:1px solid var(--line);border-radius:7px;padding:10px}
+  .copy-row{display:flex;gap:8px;margin-top:10px}
+  .sub-out{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:14px}
+  .sub-cell{background:var(--surface);padding:11px 13px}
+  .sub-cell .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .sub-cell .v{font-family:var(--mono);font-size:13.5px;margin-top:3px;color:var(--text)}
+  .sub-cell .v.big{color:var(--accent)}
+  .err{color:var(--crit);font-family:var(--mono);font-size:11.5px;margin-top:8px}
+
+  /* ---------- Triage ---------- */
+  .stat-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+  .stat{padding:13px 15px;text-align:left}
+  .stat .n{font-family:var(--display);font-weight:700;font-size:26px;line-height:1}
+  .stat .l{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+  .finding{display:flex;align-items:center;gap:14px;padding:12px 16px;margin-bottom:7px}
+  .finding .meta{flex:1;min-width:0}
+  .finding .ftitle{font-size:13.5px;font-weight:600}
+  .finding .fsub{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:2px}
+  .finding .fscore{font-family:var(--display);font-weight:700;font-size:20px;width:48px;text-align:center}
+  .finding .fstatus{font-family:var(--mono);font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 9px;cursor:pointer}
+  .empty{text-align:center;padding:40px 20px;color:var(--muted-2);font-family:var(--mono);font-size:12px}
+
+  /* ---------- CVE ---------- */
+  .cve{padding:0;overflow:hidden}
+  .cve-head{display:flex;align-items:center;gap:14px;padding:15px 18px;cursor:pointer}
+  .cve-head:hover{background:var(--surface-2)}
+  .cve-id{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text)}
+  .cve-alias{font-size:12px;color:var(--muted);margin-left:2px}
+  .cve-score{font-family:var(--display);font-weight:700;font-size:18px;width:42px;text-align:center;margin-left:auto}
+  .cve-body{display:none;padding:0 18px 18px;border-top:1px solid var(--line-soft)}
+  .cve.open .cve-body{display:block}
+  .cve-row{padding:12px 0;border-bottom:1px solid var(--line-soft)}
+  .cve-row:last-child{border-bottom:none}
+  .cve-row .rk{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:5px}
+  .cve-row .rv{font-size:12.5px;color:var(--text);line-height:1.55}
+  .cve-row.detect .rk{color:var(--low)} .cve-row.remed .rk{color:var(--low)}
+  .meta-strip{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+  .expl{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:5px;letter-spacing:.04em}
+  .expl.pub{color:var(--crit);background:rgba(229,72,77,.1)}
+  .expl.kev{color:var(--high);background:rgba(240,136,62,.1)}
+
+  /* mobile */
+  .menu-btn{display:none}
+  @media(max-width:860px){
+    body{background:#05090F !important}
+    .rail{position:fixed;left:0;top:0;z-index:30;transform:translateX(-100%);transition:.25s;box-shadow:0 0 40px rgba(0,0,0,.5);
+      padding-top:env(safe-area-inset-top);height:100vh;height:100dvh}
+    .rail.open{transform:none}
+    .menu-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:8px;
+      border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer;font-size:18px;flex:0 0 auto}
+    .calc-grid{grid-template-columns:1fr} .score-readout{position:static}
+    .grid2,.grid3{grid-template-columns:1fr}
+    .stat-row{grid-template-columns:repeat(2,1fr)}
+    .view{padding:20px 16px calc(50px + env(safe-area-inset-bottom))}
+    .topbar{padding:13px 16px;padding-top:calc(13px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+    .scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:25}
+    .scrim.show{display:block}
+    .matrix{grid-template-columns:1fr}
+    /* iOS: 16px evita el zoom automático de Safari al enfocar un campo */
+    input[type=text],select,textarea{font-size:16px}
+  }
+  @media(max-width:480px){
+    .app{overflow-x:hidden}
+    .topbar h1{font-size:15px}
+    .topbar .sub{display:none}
+    .auth-badge{font-size:0;gap:0;padding:7px;border-radius:50%}
+    .auth-badge::before{width:8px;height:8px}
+    .metric-row{grid-template-columns:1fr}
+    .sub-out{grid-template-columns:1fr}
+    .stat-row{grid-template-columns:1fr 1fr;gap:8px}
+    .score-num{font-size:46px}
+    .seg button{min-width:0;flex:1 1 30%}
+    .finding{flex-wrap:wrap;gap:8px}
+    .finding .meta{flex:1 1 100%;order:3}
+    h2.sec{font-size:13.5px}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  /* terminal */
+  .term{background:#06101C;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;height:62vh;min-height:340px}
+  .term-out{flex:1;overflow:auto;padding:14px;font-family:var(--mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+  .term-out .p{color:var(--accent)}
+  .term-out .muted{color:var(--muted)}
+  .term-out .ok{color:var(--low)} .term-out .warn{color:var(--high)} .term-out .crit{color:var(--crit)}
+  .term-inwrap{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:11px 14px;background:#081523}
+  .term-inwrap .ps{color:var(--accent);font-family:var(--mono);font-size:12.5px;flex:0 0 auto}
+  .term-input{flex:1;min-width:0;background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:12.5px;outline:none}
+  .term-input::placeholder{color:var(--muted-2)}
+  /* pantalla de acceso */
+  .login-screen{position:fixed;inset:0;z-index:1000;background:#05090F;display:flex;align-items:center;justify-content:center;padding:24px}
+  .login-box{width:100%;max-width:340px;text-align:center}
+  .login-brand{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:.16em;display:flex;align-items:center;justify-content:center;gap:11px}
+  .login-brand .dot{width:11px;height:11px;border-radius:2px;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+  .login-sub{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:8px 0 26px}
+  .login-box input{width:100%;background:var(--ink);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:15px;text-align:center;letter-spacing:.05em}
+  .login-box input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(70,177,201,.13)}
+  .login-box .btn{width:100%;margin-top:12px;padding:12px}
+  .login-err{color:var(--crit);font-family:var(--mono);font-size:11.5px;margin-top:12px;min-height:16px}
+  .login-foot{font-family:var(--mono);font-size:10px;color:var(--muted-2);margin-top:24px;line-height:1.5}
+  .shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}</style>
+</head>
+<body>
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <div class="login-brand"><span class="dot"></span>SIGNAL</div>
+    <div class="login-sub">Acceso restringido</div>
+    <input type="password" id="loginPw" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Clave de acceso">
+    <button class="btn" id="loginBtn">Entrar</button>
+    <div class="login-err" id="loginErr"></div>
+    <div class="login-foot">Elaborado por Juan Cardona</div>
+  </div>
+</div>
+<div class="app">
+  <aside class="rail" id="rail">
+    <div class="brand">
+      <div class="wordmark"><span class="dot"></span>SIGNAL</div>
+      <div class="tagline">Consola de evaluación autorizada</div>
+    </div>
+    <nav id="nav">
+      <div class="nav-eyebrow">Módulos</div>
+      <button class="nav-btn active" data-view="audit"><span class="idx">01</span>Auditoría de objetivo</button>
+      <button class="nav-btn" data-view="tech"><span class="idx">02</span>Tecnologías y CVEs</button>
+      <button class="nav-btn" data-view="attack"><span class="idx">03</span>Referencia ATT&CK</button>
+      <button class="nav-btn" data-view="engagement"><span class="idx">04</span>Gestor de engagement</button>
+      <button class="nav-btn" data-view="calc"><span class="idx">05</span>Calculadoras</button>
+      <button class="nav-btn" data-view="triage"><span class="idx">06</span>Triage de hallazgos</button>
+      <button class="nav-btn" data-view="cve"><span class="idx">07</span>Referencia de CVEs</button>
+      <button class="nav-btn" data-view="page"><span class="idx">08</span>Análisis de página HTML</button>
+      <button class="nav-btn" data-view="term"><span class="idx">09</span>Terminal</button>
+    </nav>
+    <div class="rail-foot">
+      Uso exclusivo en engagements<br><b>autorizados por escrito.</b><br>
+      Recon · detección · remediación.
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted)">Elaborado por <b style="color:var(--accent)">Juan Cardona</b></div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px">
+        <button class="menu-btn" id="menuBtn">☰</button>
+        <div>
+          <h1 id="vt">Auditoría de objetivo</h1>
+          <div class="sub" id="vs">Planifica una auditoría autorizada y analiza cabeceras de seguridad</div>
+        </div>
+      </div>
+      <div class="auth-badge">ENGAGEMENT AUTORIZADO</div>
+    </div>
+
+    <!-- ============ 01 ATT&CK ============ -->
+    <section class="view" id="view-attack" hidden>
+      <div class="toolbar">
+        <input type="text" id="attackSearch" placeholder="Filtrar por técnica, ID o táctica…">
+        <span class="pill" id="attackCount"></span>
+      </div>
+      <div class="matrix" id="matrix"></div>
+    </section>
+
+    <!-- ============ 02 ENGAGEMENT ============ -->
+    <section class="view" id="view-engagement" hidden>
+      <div class="warn">
+        <span class="ic">!</span>
+        <div>La autorización por escrito y el alcance firmado son requisito previo a cualquier actividad. Registra aquí el contrato, las ventanas de prueba y lo que queda explícitamente fuera de alcance antes de empezar.</div>
+      </div>
+      <div class="card card-pad" style="margin-bottom:18px">
+        <h2 class="sec">Definición del engagement</h2>
+        <p class="sec-note">Reglas de enfrentamiento. Estos campos viven en memoria mientras la página esté abierta.</p>
+        <div class="grid2">
+          <div><label class="f">Cliente / organización</label><input type="text" id="eng-client" placeholder="Acme Corp"></div>
+          <div><label class="f">Nº de autorización / contrato</label><input type="text" id="eng-auth" placeholder="AUTH-2026-001"></div>
+        </div>
+        <div class="grid2" style="margin-top:12px">
+          <div><label class="f">Ventana de pruebas</label><input type="text" id="eng-window" placeholder="2026-07-01 → 2026-07-12, 22:00–06:00"></div>
+          <div><label class="f">Tipo</label>
+            <select id="eng-type"><option>Caja negra</option><option>Caja gris</option><option>Caja blanca</option><option>Red team</option></select>
+          </div>
+        </div>
+        <div class="grid2" style="margin-top:12px">
+          <div><label class="f">En alcance (in-scope)</label><textarea id="eng-in" placeholder="10.0.0.0/24, app.acme.com, VPN perimetral…"></textarea></div>
+          <div><label class="f">Fuera de alcance (out-of-scope)</label><textarea id="eng-out" placeholder="Producción de pagos, DoS, ingeniería social telefónica…"></textarea></div>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><h2 class="sec">Checklist por fases</h2><p class="sec-note" style="margin:0">Metodología estándar de un engagement (estilo PTES).</p></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn sm" id="exportReport">Exportar reporte (.md)</button>
+            <button class="btn ghost sm" id="resetChecks">Reiniciar</button>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="engFill"></div></div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:7px" id="engPct">0% · 0/0 completado</div>
+        </div>
+        <div id="phases"></div>
+      </div>
+    </section>
+
+    <!-- ============ 03 CALC ============ -->
+    <section class="view" id="view-calc" hidden>
+      <div class="card card-pad" style="margin-bottom:20px">
+        <h2 class="sec">Calculadora CVSS v3.1 (métricas base)</h2>
+        <p class="sec-note">Selecciona cada métrica base para obtener la puntuación y el vector según la especificación oficial.</p>
+        <div class="calc-grid">
+          <div id="cvssMetrics"></div>
+          <div class="card score-readout" id="cvssReadout">
+            <div class="score-num" id="cvssScore">0.0</div>
+            <div class="score-sev sev-chip sev-info" id="cvssSev" style="display:inline-flex">Ninguna</div>
+            <div class="score-vector" id="cvssVector">CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N</div>
+            <div class="copy-row">
+              <button class="btn sm" id="copyVector" style="flex:1">Copiar vector</button>
+              <button class="btn ghost sm" id="resetCvss">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <h2 class="sec">Calculadora de subredes IPv4</h2>
+        <p class="sec-note">Introduce una IP y un prefijo CIDR para derivar la red, el broadcast y el rango utilizable.</p>
+        <div class="metric-row" style="max-width:520px">
+          <div><label class="f">Dirección IP</label><input type="text" id="subIp" value="10.0.4.0" placeholder="192.168.1.0"></div>
+          <div><label class="f">Prefijo CIDR (/0–32)</label><input type="text" id="subCidr" value="24" placeholder="24"></div>
+        </div>
+        <button class="btn sm" id="subCalc">Calcular</button>
+        <div id="subErr" class="err"></div>
+        <div class="sub-out" id="subOut" style="display:none"></div>
+      </div>
+    </section>
+
+    <!-- ============ 04 TRIAGE ============ -->
+    <section class="view" id="view-triage" hidden>
+      <div class="stat-row" id="triageStats"></div>
+      <div class="card card-pad" style="margin-bottom:18px">
+        <h2 class="sec">Registrar hallazgo</h2>
+        <p class="sec-note">La prioridad se ordena automáticamente por severidad derivada del CVSS.</p>
+        <div class="grid3">
+          <div><label class="f">Título</label><input type="text" id="fTitle" placeholder="SMB v1 habilitado en host"></div>
+          <div><label class="f">Activo afectado</label><input type="text" id="fAsset" placeholder="10.0.4.21"></div>
+          <div><label class="f">CVSS (0.0–10.0)</label><input type="text" id="fScore" placeholder="8.1"></div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+          <div style="flex:1;min-width:180px"><label class="f">Estado</label>
+            <select id="fStat"><option>Abierto</option><option>En validación</option><option>Confirmado</option><option>Remediado</option></select>
+          </div>
+          <button class="btn" id="addFinding">Añadir hallazgo</button>
+        </div>
+        <div id="fErr" class="err"></div>
+      </div>
+      <div id="findings"></div>
+    </section>
+
+    <!-- ============ 05 CVE ============ -->
+    <section class="view" id="view-cve" hidden>
+      <div class="card card-pad" style="margin-bottom:18px">
+        <h2 class="sec">Abrir CVE en la NVD</h2>
+        <p class="sec-note">Escribe un identificador (p. ej. <code style="font-family:var(--mono);color:var(--accent)">CVE-2021-44228</code>) y se abre su ficha oficial, siempre al día, en la NVD.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div style="flex:1;min-width:200px"><label class="f">Identificador CVE</label><input type="text" id="nvdInput" placeholder="CVE-AAAA-NNNN"></div>
+          <button class="btn" id="nvdOpen">Abrir en NVD ↗</button>
+        </div>
+        <div id="nvdErr" class="err"></div>
+        <div id="nvdLink" style="margin-top:10px"></div>
+      </div>
+      <p class="sec-note" style="margin:0">Para cruzar versiones detectadas contra CVEs conocidas, usa el módulo <b style="color:var(--accent)">Tecnologías y CVEs</b>.</p>
+    </section>
+
+    <!-- ============ 06 AUDIT PLANNER ============ -->
+    <section class="view" id="view-audit">
+      <div class="warn">
+        <span class="ic">!</span>
+        <div>Este módulo <b>planifica</b> una auditoría sobre un objetivo y analiza datos que tú aportas. No lanza pruebas contra el sitio. Escanear o probar un objetivo sin autorización por escrito es ilegal: confirma el permiso antes de generar el plan.</div>
+      </div>
+      <div class="card card-pad" style="margin-bottom:18px">
+        <h2 class="sec">Objetivo</h2>
+        <p class="sec-note">Introduce la URL del activo dentro de tu alcance autorizado.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div style="flex:1;min-width:240px"><label class="f">URL del objetivo</label><input type="text" id="audUrl" placeholder="https://app.acme.com"></div>
+          <button class="btn" id="audGen">Generar plan</button>
+        </div>
+        <label class="check" style="margin-top:12px;border-color:var(--accent-dim);background:rgba(70,177,201,.06)">
+          <input type="checkbox" id="audAuth"><span>Confirmo que tengo autorización por escrito para evaluar este objetivo y que está dentro del alcance acordado.</span>
+        </label>
+        <div id="audErr" class="err"></div>
+      </div>
+
+      <div id="audResult" style="display:none">
+        <div class="card card-pad" style="margin-bottom:18px">
+          <h2 class="sec">Desglose del objetivo</h2>
+          <div class="sub-out" id="audBreakdown" style="margin-top:12px"></div>
+        </div>
+
+        <div class="grid2" style="margin-bottom:18px">
+          <div class="card card-pad">
+            <h2 class="sec">Checklist de auditoría</h2>
+            <p class="sec-note">Pasos de una auditoría web autorizada.</p>
+            <div id="audChecklist"></div>
+          </div>
+          <div class="card card-pad">
+            <h2 class="sec">Referencia de reconocimiento</h2>
+            <p class="sec-note">Comandos estándar de recon, rellenados con tu host. Ejecútalos solo dentro del alcance.</p>
+            <div id="audCommands"></div>
+          </div>
+        </div>
+
+        <div class="card card-pad" style="margin-bottom:18px">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <div><h2 class="sec">Runbook de reconocimiento</h2><p class="sec-note" style="margin:0">Bloque completo en orden, listo para copiar a tu terminal. Ejecútalo solo dentro del alcance autorizado.</p></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn sm" id="audRunCopy">Copiar runbook</button>
+              <button class="btn ghost sm" id="audRunDl">Descargar .sh</button>
+            </div>
+          </div>
+          <pre id="audRunbook" style="margin:14px 0 0;font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--text);background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;white-space:pre"></pre>
+        </div>
+
+        <div class="card card-pad">
+          <h2 class="sec">Analizador de cabeceras de seguridad</h2>
+          <p class="sec-note">Ejecuta <code style="font-family:var(--mono);color:var(--accent)">curl -I &lt;url&gt;</code> y pega la salida aquí. El análisis ocurre en tu navegador.</p>
+          <textarea id="audHeaders" placeholder="HTTP/2 200&#10;content-type: text/html&#10;strict-transport-security: max-age=63072000&#10;…"></textarea>
+          <button class="btn sm" id="audAnalyze" style="margin-top:10px">Analizar cabeceras</button>
+          <div id="audHeaderOut" style="margin-top:14px"></div>
+        </div>
+
+        <div class="card card-pad" style="margin-top:18px">
+          <h2 class="sec">Analizador de salida nmap</h2>
+          <p class="sec-note">Pega la salida de tu escaneo (<code style="font-family:var(--mono);color:var(--accent)">nmap -sV</code>). Lista los puertos abiertos y sugiere a qué prestar atención.</p>
+          <textarea id="audNmap" placeholder="22/tcp   open  ssh      OpenSSH 8.2p1&#10;80/tcp   open  http     nginx 1.18.0&#10;3389/tcp open  ms-wbt-server&#10;…"></textarea>
+          <button class="btn sm" id="audNmapBtn" style="margin-top:10px">Analizar puertos</button>
+          <div id="audNmapOut" style="margin-top:14px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 07 TECH + CVE ============ -->
+    <section class="view" id="view-tech" hidden>
+      <div class="card card-pad" style="margin-bottom:18px">
+        <h2 class="sec">Identificar tecnologías</h2>
+        <p class="sec-note">Pega evidencia (código fuente de la página, cabeceras, o salida de <code style="font-family:var(--mono);color:var(--accent)">whatweb</code> / <code style="font-family:var(--mono);color:var(--accent)">wpscan</code>) y se extraen las versiones reconocibles. También puedes añadirlas a mano.</p>
+        <textarea id="techInput" placeholder='&lt;meta name="generator" content="WordPress 5.7.2"&gt;
+Server: Apache/2.4.49
+.../wp-content/plugins/contact-form-7/... ver=5.3.1
+jquery-3.4.1.min.js'></textarea>
+        <button class="btn sm" id="techParse" style="margin-top:10px">Identificar y cruzar CVEs</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft)">
+          <div style="flex:1;min-width:160px"><label class="f">Añadir manualmente</label>
+            <select id="techManualName"></select></div>
+          <div style="width:130px"><label class="f">Versión</label><input type="text" id="techManualVer" placeholder="5.7.2"></div>
+          <button class="btn ghost sm" id="techManualAdd">Añadir</button>
+        </div>
+        <div id="techErr" class="err"></div>
+      </div>
+      <div id="techResults"></div>
+    </section>
+
+    <!-- ============ 08 ANÁLISIS DE PÁGINA HTML ============ -->
+    <section class="view" id="view-page" hidden>
+      <div class="card card-pad" style="margin-bottom:18px">
+        <h2 class="sec">Cargar página descargada</h2>
+        <p class="sec-note">Guarda la página del objetivo (<code style="font-family:var(--mono);color:var(--accent)">Ctrl/Cmd+S → HTML</code> o <code style="font-family:var(--mono);color:var(--accent)">curl -s url &gt; pagina.html</code>) y cárgala. Todo el análisis ocurre en tu navegador; el archivo no sale de tu dispositivo.</p>
+        <input type="file" id="paFile" accept=".html,.htm,text/html" style="width:100%;background:var(--ink);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:10px;font-family:var(--body);font-size:13px">
+        <div style="text-align:center;color:var(--muted-2);font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;margin:12px 0">— O PEGA EL CÓDIGO FUENTE —</div>
+        <textarea id="paPaste" placeholder="<!DOCTYPE html>…"></textarea>
+        <button class="btn sm" id="paAnalyze" style="margin-top:10px">Analizar página</button>
+        <div id="paErr" class="err"></div>
+      </div>
+      <div id="paResults"></div>
+    </section>
+
+    <!-- ============ 09 TERMINAL ============ -->
+    <section class="view" id="view-term" hidden>
+      <p class="sec-note" style="margin:0 0 14px">Consola local de SIGNAL: maneja las herramientas del propio artefacto (CVSS, subredes, CVEs, NVD, navegación, triage). <b>No es un shell del sistema</b> y no ejecuta comandos contra objetivos. Escribe <code style="font-family:var(--mono);color:var(--accent)">help</code> para empezar.</p>
+      <div class="term">
+        <div class="term-out" id="termOut"></div>
+        <div class="term-inwrap"><span class="ps">signal&gt;</span><input class="term-input" id="termIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="help"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CLAVE DE ACCESO  —  cambia el valor de abajo por tu clave.
+   Recuerda: esto es una barrera disuasoria, no seguridad real;
+   la clave está en este archivo y quien lo abra puede leerla.
+   ============================================================ */
+const CLAVE_ACCESO = "signal2026";
+
+(function(){
+  const screen=document.getElementById('loginScreen'), pw=document.getElementById('loginPw'),
+        btn=document.getElementById('loginBtn'), err=document.getElementById('loginErr'), box=screen.querySelector('.login-box');
+  function enter(){
+    if(pw.value===CLAVE_ACCESO){screen.style.display='none';}
+    else{err.textContent="Clave incorrecta.";box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');pw.value='';pw.focus();}
+  }
+  btn.addEventListener('click',enter);
+  pw.addEventListener('keydown',e=>{if(e.key==='Enter')enter();});
+  setTimeout(()=>pw.focus(),80);
+})();
+
+/* ===================== Navegación ===================== */
+const views = {
+  attack:["Referencia ATT&CK","Tácticas y técnicas adversarias para mapear cobertura defensiva"],
+  engagement:["Gestor de engagement","Reglas de enfrentamiento, alcance y checklist por fases"],
+  calc:["Calculadoras","CVSS v3.1 base y subredes IPv4"],
+  triage:["Triage de hallazgos","Prioriza y sigue el estado de los findings del engagement"],
+  cve:["Referencia de CVEs","Abre la ficha oficial de cualquier CVE en la NVD, siempre al día"],
+  audit:["Auditoría de objetivo","Planifica una auditoría autorizada y analiza cabeceras de seguridad"],
+  tech:["Tecnologías y CVEs","Identifica versiones presentes y cruza CVEs conocidas (detección y remediación)"],
+  page:["Análisis de página HTML","Carga el HTML descargado del objetivo y analízalo por completo en tu navegador"],
+  term:["Terminal","Consola local para manejar las herramientas de SIGNAL (no es un shell del sistema)"]
+};
+const rail=document.getElementById('rail'), scrim=document.getElementById('scrim');
+document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  const v=b.dataset.view;
+  document.querySelectorAll('.view').forEach(s=>s.hidden=true);
+  document.getElementById('view-'+v).hidden=false;
+  document.getElementById('vt').textContent=views[v][0];
+  document.getElementById('vs').textContent=views[v][1];
+  rail.classList.remove('open');scrim.classList.remove('show');
+});
+document.getElementById('menuBtn').onclick=()=>{rail.classList.add('open');scrim.classList.add('show');};
+scrim.onclick=()=>{rail.classList.remove('open');scrim.classList.remove('show');};
+
+/* ===================== 01 · ATT&CK ===================== */
+const ATTACK=[
+  {id:"TA0043",name:"Reconocimiento",tech:[
+    {id:"T1595",name:"Escaneo activo",d:"El adversario sondea la infraestructura objetivo (escaneo de puertos, barridos de bloques IP).",det:"Picos de tráfico hacia múltiples puertos desde una misma fuente; alertas IDS de escaneo."},
+    {id:"T1592",name:"Recolección de info del host",d:"Obtención de detalles de hardware, software y configuración antes del acceso.",det:"Consultas anómalas a servicios expuestos; fingerprinting en logs de servidor web."}]},
+  {id:"TA0001",name:"Acceso inicial",tech:[
+    {id:"T1566",name:"Phishing",d:"Mensajes engañosos para inducir ejecución o entrega de credenciales.",det:"Filtrado de correo, análisis de URLs, reportes de usuarios; cabeceras SPF/DKIM/DMARC."},
+    {id:"T1190",name:"Explotar app pública",d:"Aprovechar una vulnerabilidad en un servicio expuesto a Internet.",det:"WAF, parcheo, monitoreo de versiones expuestas y de patrones de explotación en logs."},
+    {id:"T1078",name:"Cuentas válidas",d:"Uso de credenciales legítimas comprometidas.",det:"Inicios de sesión geográficamente imposibles, horarios anómalos, MFA fallido repetido."}]},
+  {id:"TA0002",name:"Ejecución",tech:[
+    {id:"T1059",name:"Intérprete de comandos",d:"Ejecución mediante PowerShell, Bash, cmd, etc.",det:"Logging de línea de comandos, AMSI, ScriptBlock logging en PowerShell."},
+    {id:"T1203",name:"Explotación en cliente",d:"Vulnerabilidades en software de cliente (navegador, ofimática).",det:"EDR sobre procesos hijos anómalos de Office/navegador; parcheo de endpoints."}]},
+  {id:"TA0003",name:"Persistencia",tech:[
+    {id:"T1547",name:"Autoarranque",d:"Claves de registro, carpetas de inicio o servicios para sobrevivir reinicios.",det:"Baseline de entradas de autoarranque; alertas sobre cambios en Run keys."},
+    {id:"T1053",name:"Tarea/Job programado",d:"Tareas programadas o cron para ejecución recurrente.",det:"Auditoría de creación de tareas (Event ID 4698); revisión de crontab."}]},
+  {id:"TA0004",name:"Escalada de privilegios",tech:[
+    {id:"T1068",name:"Explotación para EoP",d:"Vulnerabilidad que otorga privilegios superiores.",det:"Parcheo de kernel/drivers; EDR sobre comportamientos de elevación."},
+    {id:"T1055",name:"Inyección en procesos",d:"Inyectar código en procesos legítimos para evadir y elevar.",det:"EDR sobre llamadas de inyección (CreateRemoteThread, hollowing)."}]},
+  {id:"TA0005",name:"Evasión de defensas",tech:[
+    {id:"T1070",name:"Borrado de indicadores",d:"Eliminación de logs y artefactos para ocultar actividad.",det:"Reenvío de logs a SIEM central; alerta sobre limpieza de Event Log (1102)."},
+    {id:"T1027",name:"Ficheros ofuscados",d:"Cifrado o codificación de payloads para evadir detección.",det:"Detección de entropía alta, desofuscación en sandbox, AMSI."}]},
+  {id:"TA0006",name:"Acceso a credenciales",tech:[
+    {id:"T1003",name:"Volcado de credenciales del SO",d:"Extracción de credenciales de memoria o almacenes (p. ej. LSASS).",det:"Protección de LSASS (RunAsPPL), Credential Guard, EDR sobre acceso a LSASS."},
+    {id:"T1110",name:"Fuerza bruta",d:"Intentos repetidos de adivinar credenciales.",det:"Bloqueo de cuentas, alertas de fallos masivos, detección de password spraying."}]},
+  {id:"TA0007",name:"Descubrimiento",tech:[
+    {id:"T1046",name:"Descubrimiento de servicios de red",d:"Enumeración de servicios y puertos internos.",det:"Detección de escaneo interno (NetFlow), honeypots, segmentación."},
+    {id:"T1083",name:"Descubrimiento de ficheros/dirs",d:"Enumeración del sistema de archivos.",det:"Auditoría de acceso a archivos sensibles; señuelos (canary files)."}]},
+  {id:"TA0008",name:"Movimiento lateral",tech:[
+    {id:"T1021",name:"Servicios remotos",d:"RDP, SMB, SSH, WinRM para moverse entre hosts.",det:"Correlación de inicios de sesión remotos; detección de pass-the-hash."},
+    {id:"T1570",name:"Transferencia de herramientas",d:"Copia de utilidades entre sistemas comprometidos.",det:"Monitoreo de transferencias SMB anómalas; control de aplicaciones."}]},
+  {id:"TA0009",name:"Recolección",tech:[
+    {id:"T1005",name:"Datos del sistema local",d:"Recopilación de archivos de interés en el host.",det:"DLP, auditoría de acceso a repositorios y comparticiones sensibles."}]},
+  {id:"TA0011",name:"Comando y control",tech:[
+    {id:"T1071",name:"Protocolo de capa de aplicación",d:"C2 sobre HTTP/HTTPS/DNS para mimetizarse con tráfico legítimo.",det:"Análisis de beaconing, inspección TLS, reputación de dominios, DNS anómalo."},
+    {id:"T1572",name:"Túnel de protocolo",d:"Encapsular tráfico para evadir controles.",det:"Detección de túneles DNS/ICMP; análisis de volumen y patrón."}]},
+  {id:"TA0010",name:"Exfiltración",tech:[
+    {id:"T1041",name:"Exfiltración por canal C2",d:"Salida de datos por el mismo canal de control.",det:"DLP, análisis de volumen de salida, alertas de transferencias grandes."}]},
+  {id:"TA0040",name:"Impacto",tech:[
+    {id:"T1486",name:"Cifrado de datos (ransomware)",d:"Cifrado para extorsión o disrupción.",det:"Detección de cifrado masivo de archivos; copias inmutables; EDR."},
+    {id:"T1490",name:"Inhibir recuperación",d:"Borrado de copias de seguridad y puntos de restauración.",det:"Alertas sobre vssadmin/wbadmin; backups offline e inmutables."}]}
+];
+function renderAttack(filter=""){
+  const f=filter.toLowerCase().trim(), wrap=document.getElementById('matrix'); wrap.innerHTML="";
+  let shown=0,total=0;
+  ATTACK.forEach(tac=>{
+    const techs=tac.tech.filter(t=>!f||t.name.toLowerCase().includes(f)||t.id.toLowerCase().includes(f)||tac.name.toLowerCase().includes(f)||t.d.toLowerCase().includes(f));
+    total+=tac.tech.length;
+    if(!techs.length)return;
+    shown+=techs.length;
+    const c=document.createElement('div');c.className="card tactic";
+    c.innerHTML=`<h3><span>${tac.name}</span><span class="tcount">${techs.length}</span></h3><div class="tid">${tac.id}</div>`;
+    techs.forEach(t=>{
+      const d=document.createElement('div');d.className="tech";
+      d.innerHTML=`<div class="tech-id">${t.id}</div><div class="tech-name">${t.name}</div>
+        <div class="tech-detail"><div style="margin-bottom:7px">${t.d}</div>
+        <div class="det-label">Detección</div><div>${t.det}</div></div>`;
+      d.onclick=()=>d.classList.toggle('open');
+      c.appendChild(d);
+    });
+    wrap.appendChild(c);
+  });
+  if(!shown)wrap.innerHTML='<div class="empty">Sin técnicas que coincidan con el filtro.</div>';
+  document.getElementById('attackCount').textContent=`${shown}/${total} técnicas`;
+}
+document.getElementById('attackSearch').oninput=e=>renderAttack(e.target.value);
+renderAttack();
+
+/* ===================== 02 · Engagement ===================== */
+const PHASES=[
+  {name:"Pre-engagement y alcance",items:["Autorización por escrito firmada","Alcance e IPs/dominios confirmados","Reglas de enfrentamiento acordadas","Ventana de pruebas y contactos de emergencia","Exclusiones (out-of-scope) documentadas"]},
+  {name:"Reconocimiento",items:["OSINT y superficie expuesta","Enumeración de subdominios y hosts","Identificación de tecnologías y versiones"]},
+  {name:"Escaneo y enumeración",items:["Descubrimiento de puertos y servicios","Escaneo de vulnerabilidades","Enumeración de usuarios/recursos compartidos"]},
+  {name:"Análisis y validación",items:["Priorización de hallazgos por riesgo","Validación manual de falsos positivos","Confirmación de explotabilidad (sin impacto destructivo)"]},
+  {name:"Post-explotación (autorizada)",items:["Documentar evidencia y alcance del impacto","Verificar límites de alcance respetados","Limpieza de artefactos introducidos"]},
+  {name:"Reporte y cierre",items:["Redacción de hallazgos con CVSS","Recomendaciones de remediación priorizadas","Resumen ejecutivo","Sesión de cierre con el cliente"]}
+];
+const engState={};
+function renderPhases(){
+  const wrap=document.getElementById('phases');wrap.innerHTML="";
+  let total=0,done=0;
+  PHASES.forEach((p,pi)=>{
+    const ph=document.createElement('div');ph.className="phase";
+    let pdone=0;
+    const items=p.items.map((it,ii)=>{
+      const key=pi+"-"+ii, on=!!engState[key];
+      total++;if(on){done++;pdone++;}
+      return `<div class="check ${on?'done':''}" data-k="${key}"><input type="checkbox" ${on?'checked':''}><span>${it}</span></div>`;
+    }).join("");
+    ph.innerHTML=`<div class="phase-head"><span class="pnum">${String(pi+1).padStart(2,'0')}</span>${p.name}<span class="pdone">${pdone}/${p.items.length}</span></div>${items}`;
+    wrap.appendChild(ph);
+  });
+  wrap.querySelectorAll('.check').forEach(c=>c.onclick=()=>{const k=c.dataset.k;engState[k]=!engState[k];renderPhases();});
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('engFill').style.width=pct+"%";
+  document.getElementById('engPct').textContent=`${pct}% · ${done}/${total} completado`;
+}
+document.getElementById('resetChecks').onclick=()=>{for(const k in engState)delete engState[k];renderPhases();};
+renderPhases();
+
+/* ===================== 03 · CVSS v3.1 ===================== */
+const CVSS_META=[
+  {k:"AV",label:"Vector de ataque",opts:[["N","Red"],["A","Adyacente"],["L","Local"],["P","Físico"]]},
+  {k:"AC",label:"Complejidad",opts:[["L","Baja"],["H","Alta"]]},
+  {k:"PR",label:"Privilegios requeridos",opts:[["N","Ninguno"],["L","Bajos"],["H","Altos"]]},
+  {k:"UI",label:"Interacción de usuario",opts:[["N","Ninguna"],["R","Requerida"]]},
+  {k:"S",label:"Alcance (scope)",opts:[["U","Sin cambio"],["C","Con cambio"]]},
+  {k:"C",label:"Confidencialidad",opts:[["N","Ninguna"],["L","Baja"],["H","Alta"]]},
+  {k:"I",label:"Integridad",opts:[["N","Ninguna"],["L","Baja"],["H","Alta"]]},
+  {k:"A",label:"Disponibilidad",opts:[["N","Ninguna"],["L","Baja"],["H","Alta"]]}
+];
+const cvss={AV:"N",AC:"L",PR:"N",UI:"N",S:"U",C:"N",I:"N",A:"N"};
+function renderCvssMetrics(){
+  const w=document.getElementById('cvssMetrics');w.innerHTML="";
+  for(let i=0;i<CVSS_META.length;i+=2){
+    const row=document.createElement('div');row.className="metric-row";
+    [CVSS_META[i],CVSS_META[i+1]].forEach(m=>{
+      if(!m)return;
+      const cell=document.createElement('div');
+      cell.innerHTML=`<label class="f">${m.label}</label>`;
+      const seg=document.createElement('div');seg.className="seg";
+      m.opts.forEach(([val,txt])=>{
+        const b=document.createElement('button');b.textContent=txt;
+        if(cvss[m.k]===val)b.classList.add('on');
+        b.onclick=()=>{cvss[m.k]=val;renderCvssMetrics();computeCvss();};
+        seg.appendChild(b);
+      });
+      cell.appendChild(seg);row.appendChild(cell);
+    });
+    w.appendChild(row);
+  }
+}
+function roundup(x){const i=Math.round(x*100000);return i%10000===0?i/100000:(Math.floor(i/10000)+1)/10;}
+function computeCvss(){
+  const AVm={N:.85,A:.62,L:.55,P:.2}[cvss.AV];
+  const ACm={L:.77,H:.44}[cvss.AC];
+  const sc=cvss.S==="C";
+  const PRm=(sc?{N:.85,L:.68,H:.5}:{N:.85,L:.62,H:.27})[cvss.PR];
+  const UIm={N:.85,R:.62}[cvss.UI];
+  const cia={N:0,L:.22,H:.56};
+  const iss=1-((1-cia[cvss.C])*(1-cia[cvss.I])*(1-cia[cvss.A]));
+  const impact=sc?7.52*(iss-.029)-3.25*Math.pow(iss-.02,15):6.42*iss;
+  const expl=8.22*AVm*ACm*PRm*UIm;
+  let score=impact<=0?0:roundup(Math.min(sc?1.08*(impact+expl):impact+expl,10));
+  let sev,cls;
+  if(score===0){sev="Ninguna";cls="info";}
+  else if(score<4){sev="Baja";cls="low";}
+  else if(score<7){sev="Media";cls="med";}
+  else if(score<9){sev="Alta";cls="high";}
+  else{sev="Crítica";cls="crit";}
+  const colors={info:"--info",low:"--low",med:"--med",high:"--high",crit:"--crit"};
+  document.getElementById('cvssScore').textContent=score.toFixed(1);
+  document.getElementById('cvssScore').style.color=`var(${colors[cls]})`;
+  const sv=document.getElementById('cvssSev');
+  sv.textContent=sev;sv.className="score-sev sev-chip sev-"+cls;
+  document.getElementById('cvssVector').textContent=
+    `CVSS:3.1/AV:${cvss.AV}/AC:${cvss.AC}/PR:${cvss.PR}/UI:${cvss.UI}/S:${cvss.S}/C:${cvss.C}/I:${cvss.I}/A:${cvss.A}`;
+}
+document.getElementById('copyVector').onclick=()=>{
+  const t=document.getElementById('cvssVector').textContent;
+  navigator.clipboard?.writeText(t);
+  const b=document.getElementById('copyVector');const o=b.textContent;b.textContent="Copiado ✓";setTimeout(()=>b.textContent=o,1200);
+};
+document.getElementById('resetCvss').onclick=()=>{Object.assign(cvss,{AV:"N",AC:"L",PR:"N",UI:"N",S:"U",C:"N",I:"N",A:"N"});renderCvssMetrics();computeCvss();};
+renderCvssMetrics();computeCvss();
+
+/* ----- Subredes ----- */
+function ipToInt(p){if(p.length!==4||p.some(o=>o<0||o>255||isNaN(o)))return null;return((p[0]<<24)>>>0)+(p[1]<<16)+(p[2]<<8)+p[3];}
+function intToIp(n){return[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join(".");}
+document.getElementById('subCalc').onclick=()=>{
+  const err=document.getElementById('subErr'),out=document.getElementById('subOut');
+  err.textContent="";out.style.display="none";
+  const parts=document.getElementById('subIp').value.trim().split(".").map(Number);
+  const cidr=parseInt(document.getElementById('subCidr').value.trim(),10);
+  const ipInt=ipToInt(parts);
+  if(ipInt===null){err.textContent="Dirección IP inválida.";return;}
+  if(isNaN(cidr)||cidr<0||cidr>32){err.textContent="Prefijo CIDR fuera de rango (0–32).";return;}
+  const mask=cidr===0?0:(0xFFFFFFFF<<(32-cidr))>>>0;
+  const net=(ipInt&mask)>>>0, bcast=(net|(~mask>>>0))>>>0;
+  const totalHosts=Math.pow(2,32-cidr);
+  const usable=cidr>=31?(cidr===32?1:2):totalHosts-2;
+  const first=cidr>=31?net:net+1, last=cidr>=31?bcast:bcast-1;
+  const rows=[
+    ["Dirección de red",intToIp(net),true],["Broadcast",intToIp(bcast),true],
+    ["Máscara",intToIp(mask),false],["Wildcard",intToIp(~mask>>>0),false],
+    ["Primer host",intToIp(first),false],["Último host",intToIp(last),false],
+    ["Hosts utilizables",usable.toLocaleString('es'),true],["Rango total",totalHosts.toLocaleString('es')+" direcciones",false]
+  ];
+  out.innerHTML=rows.map(([k,v,big])=>`<div class="sub-cell"><div class="k">${k}</div><div class="v ${big?'big':''}">${v}</div></div>`).join("");
+  out.style.display="grid";
+};
+
+/* ===================== 04 · Triage ===================== */
+let findings=[];
+function sevOf(s){if(s>=9)return['crit','Crítica'];if(s>=7)return['high','Alta'];if(s>=4)return['med','Media'];if(s>0)return['low','Baja'];return['info','Info'];}
+function renderTriage(){
+  const stats={crit:0,high:0,med:0,low:0,info:0};
+  findings.forEach(f=>stats[sevOf(f.score)[0]]++);
+  const sd=[['crit','Crítica','--crit'],['high','Alta','--high'],['med','Media','--med'],['low','Baja','--low'],['info','Info','--info']];
+  document.getElementById('triageStats').innerHTML=sd.map(([k,l,c])=>
+    `<div class="card stat spine s-${k}" style="padding-left:18px"><div class="n" style="color:var(${c})">${stats[k]}</div><div class="l">${l}</div></div>`).join("");
+  const wrap=document.getElementById('findings');
+  if(!findings.length){wrap.innerHTML='<div class="card empty">Sin hallazgos registrados todavía.</div>';return;}
+  const sorted=[...findings].sort((a,b)=>b.score-a.score);
+  wrap.innerHTML=sorted.map(f=>{
+    const[cls,lbl]=sevOf(f.score);
+    return `<div class="card finding spine s-${cls}" style="padding-left:18px">
+      <div class="fscore" style="color:var(--${cls})">${f.score.toFixed(1)}</div>
+      <div class="meta"><div class="ftitle">${esc(f.title)}</div>
+      <div class="fsub">${esc(f.asset)||'sin activo'} · <span class="sev-chip sev-${cls}">${lbl}</span></div></div>
+      <span class="fstatus" data-id="${f.id}">${f.status}</span>
+      <button class="btn ghost sm" data-del="${f.id}">✕</button></div>`;
+  }).join("");
+  const cycle=["Abierto","En validación","Confirmado","Remediado"];
+  wrap.querySelectorAll('.fstatus').forEach(s=>s.onclick=()=>{const f=findings.find(x=>x.id==s.dataset.id);f.status=cycle[(cycle.indexOf(f.status)+1)%cycle.length];renderTriage();});
+  wrap.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{findings=findings.filter(x=>x.id!=b.dataset.del);renderTriage();});
+}
+function esc(s){const d=document.createElement('div');d.textContent=s||"";return d.innerHTML;}
+document.getElementById('addFinding').onclick=()=>{
+  const err=document.getElementById('fErr');err.textContent="";
+  const title=document.getElementById('fTitle').value.trim();
+  const asset=document.getElementById('fAsset').value.trim();
+  const score=parseFloat(document.getElementById('fScore').value);
+  if(!title){err.textContent="El título es obligatorio.";return;}
+  if(isNaN(score)||score<0||score>10){err.textContent="El CVSS debe estar entre 0.0 y 10.0.";return;}
+  findings.push({id:Date.now(),title,asset,score,status:document.getElementById('fStat').value});
+  document.getElementById('fTitle').value="";document.getElementById('fAsset').value="";document.getElementById('fScore').value="";
+  renderTriage();
+};
+renderTriage();
+
+/* ===================== Referencia de CVEs · enlace a la NVD ===================== */
+
+/* ----- Abrir CVE en la NVD ----- */
+document.getElementById('nvdOpen')&&(document.getElementById('nvdOpen').onclick=()=>{
+  const err=document.getElementById('nvdErr'), linkBox=document.getElementById('nvdLink');
+  err.textContent="";linkBox.innerHTML="";
+  let id=document.getElementById('nvdInput').value.trim().toUpperCase();
+  const m=id.match(/^CVE[-\s]?(\d{4})[-\s]?(\d{4,})$/);
+  if(!m){err.textContent="Formato inválido. Usa CVE-AAAA-NNNN (p. ej. CVE-2021-44228).";return;}
+  id=`CVE-${m[1]}-${m[2]}`;
+  const url=`https://nvd.nist.gov/vuln/detail/${id}`;
+  const w=window.open(url,'_blank','noopener,noreferrer');
+  linkBox.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <a href="${url}" target="_blank" rel="noopener noreferrer" style="font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;word-break:break-all">${url} ↗</a>
+      <button class="btn ghost sm" id="nvdCopy">Copiar enlace</button>
+    </div>${w?'':'<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:6px">Si no se abrió una pestaña, tu navegador bloqueó la ventana: usa el enlace de arriba.</div>'}`;
+  document.getElementById('nvdCopy').onclick=()=>{navigator.clipboard?.writeText(url);const b=document.getElementById('nvdCopy'),o=b.textContent;b.textContent="Copiado ✓";setTimeout(()=>b.textContent=o,1200);};
+});
+document.getElementById('nvdInput')&&(document.getElementById('nvdInput').onkeydown=e=>{if(e.key==='Enter')document.getElementById('nvdOpen').click();});
+
+/* ===================== 06 · Auditoría de objetivo ===================== */
+const AUD_CHECKS=[
+  {t:"Verificar autorización y alcance del objetivo",
+   q:"Confirmar por escrito qué puedes evaluar y bajo qué condiciones antes de tocar nada.",
+   c:"Revisa el contrato/orden de trabajo, el documento de alcance, las reglas de enfrentamiento, la ventana de pruebas y los contactos de emergencia. Comprueba que el dominio, sus IP y servicios de terceros (CDN, hosting) estén cubiertos.",
+   b:"Activos ambiguos o de terceros que requieran autorización aparte; exclusiones explícitas (out-of-scope); límites de horario."},
+  {t:"OSINT pasivo: WHOIS, DNS y certificados",
+   q:"Recolectar información pública del objetivo sin interactuar de forma intrusiva.",
+   c:"<code>whois dominio</code>, <code>dig dominio ANY</code>, y crt.sh para certificados/subdominios. Revisa Shodan/Censys y búsquedas dirigidas (dorks) de forma pasiva.",
+   b:"Subdominios olvidados, correos y nombres de empleados, tecnologías reveladas, credenciales o claves filtradas en repositorios públicos."},
+  {t:"Enumerar subdominios y hosts relacionados",
+   q:"Descubrir la superficie real más allá del dominio principal, siempre dentro del alcance.",
+   c:"Pasivo primero (crt.sh, subfinder/amass en modo pasivo); luego resuelve los hallazgos con <code>dig</code>. Verifica que cada host esté autorizado antes de seguir.",
+   b:"Entornos de desarrollo/staging expuestos, paneles de administración, APIs internas accesibles."},
+  {t:"Identificar tecnologías, framework y versiones",
+   q:"Saber qué software corre para cruzarlo con vulnerabilidades conocidas.",
+   c:"<code>whatweb https://host</code>, extensión Wappalyzer, cabeceras HTTP y páginas de error. Anota versiones concretas.",
+   b:"Versiones desactualizadas: contrástalas con el módulo 02 (Tecnologías y CVEs) para ver si hay fallos conocidos."},
+  {t:"Revisar robots.txt, sitemap.xml y rutas expuestas",
+   q:"Encontrar rutas que el propio sitio revela o intenta ocultar.",
+   c:"Solicita <code>/robots.txt</code> y <code>/sitemap.xml</code>; revisa las rutas en Disallow y las entradas del sitemap.",
+   b:"Áreas de administración, ficheros de respaldo, endpoints internos o de pruebas referenciados."},
+  {t:"Comprobar configuración TLS/SSL",
+   q:"Verificar que el cifrado en tránsito sea robusto y esté bien configurado.",
+   c:"<code>testssl.sh host</code> o sslscan; alternativamente SSL Labs para análisis externo.",
+   b:"Protocolos obsoletos (SSLv3, TLS 1.0/1.1), cifrados débiles, ausencia de forward secrecy, certificados caducados o con nombre incorrecto."},
+  {t:"Revisar cabeceras de seguridad HTTP",
+   q:"Confirmar que el servidor envía las cabeceras que mitigan ataques de cliente.",
+   c:"Ejecuta <code>curl -I https://host</code> y pega la salida en el analizador de cabeceras de este módulo (más abajo).",
+   b:"Ausencia de HSTS, CSP, X-Frame-Options, nosniff o Referrer-Policy; divulgación de versión en Server / X-Powered-By."},
+  {t:"Mapear la superficie de la aplicación",
+   q:"Inventariar todos los puntos de entrada antes de probar nada.",
+   c:"Usa el spider de Burp/ZAP para rastrear; cataloga formularios, parámetros, endpoints de API y revisa los ficheros JS en busca de rutas.",
+   b:"Endpoints ocultos, parámetros no documentados, APIs sin enlazar desde la interfaz."},
+  {t:"Probar autenticación y gestión de sesión",
+   q:"Evaluar la solidez del inicio de sesión y del manejo de sesiones (dentro del alcance).",
+   c:"Revisa la política de contraseñas, el bloqueo de cuenta, la presencia de MFA, la expiración de sesión y los flags de cookie (HttpOnly, Secure, SameSite). Comprueba que el logout invalide la sesión en el servidor.",
+   b:"Políticas débiles, tokens de sesión predecibles o de baja entropía, cookies sin flags de seguridad, sesiones que no expiran."},
+  {t:"Revisar control de acceso y autorización",
+   q:"Verificar que cada usuario solo accede a lo que le corresponde.",
+   c:"Con cuentas de prueba autorizadas, compara el acceso entre roles (vertical) y entre usuarios del mismo rol (horizontal); prueba a alterar identificadores de objeto para detectar referencias directas inseguras (IDOR).",
+   b:"Acciones o datos accesibles sin el rol adecuado, ausencia de comprobación de propietario sobre los recursos."},
+  {t:"Buscar exposición de información sensible",
+   q:"Detectar fugas de datos internos a través de respuestas y errores.",
+   c:"Provoca páginas de error y revisa trazas de pila; busca ficheros de respaldo (.bak), <code>.git</code> expuesto y source maps de JavaScript.",
+   b:"Rutas internas, claves de API, IP internas, versiones y credenciales filtradas en respuestas o comentarios."},
+  {t:"Documentar cada hallazgo con CVSS",
+   q:"Convertir lo encontrado en un reporte accionable.",
+   c:"Para cada hallazgo registra evidencia, pasos de reproducción y activo afectado; calcula la severidad con el módulo 05 (CVSS) y cárgalo en el módulo 06 (Triage).",
+   b:"Que cada hallazgo tenga impacto, reproducibilidad y una recomendación de remediación priorizada."}
+];
+function audCommands(host){
+  return [
+    ["Resolución DNS",`dig +short ${host}`,`nslookup ${host}`,`dig +short ${host}   :: iSH · apk add bind-tools`],
+    ["Registros DNS",`dig ${host} ANY`,`Resolve-DnsName ${host} -Type ALL`,`dig ${host} ANY   :: iSH · apk add bind-tools`],
+    ["Información de dominio",`whois ${host}`,`whois.exe ${host}   :: Sysinternals`,`whois ${host}   :: iSH · apk add whois`],
+    ["Puertos y servicios",`nmap -sV -sC -p- ${host}`,`nmap -sV -sC -p- ${host}   :: nmap para Windows (Npcap)`,`nmap -sV ${host}   :: iSH · apk add nmap`],
+    ["Configuración TLS",`testssl.sh ${host}`,`wsl testssl.sh ${host}   :: o: openssl s_client -connect ${host}:443`,`openssl s_client -connect ${host}:443   :: iSH · apk add openssl`],
+    ["Cabeceras HTTP",`curl -I https://${host}`,`curl.exe -I https://${host}`,`curl -I https://${host}   :: a-Shell o iSH`],
+    ["Tecnologías web",`whatweb https://${host}`,`curl.exe -s https://${host} | findstr /i "generator jquery wp-content"`,`curl -s https://${host} | grep -iE "generator|jquery|wp-content"   :: a-Shell o iSH`],
+    ["Enumeración de rutas",`gobuster dir -u https://${host} -w <wordlist>`,`gobuster.exe dir -u https://${host} -w <wordlist>`,`gobuster dir -u https://${host} -w <wordlist>   :: iSH (si el paquete está disponible)`]
+  ];
+}
+function isPrivateHost(h){
+  return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|169\.254\.)/.test(h)||h.endsWith(".local")||h.endsWith(".internal");
+}
+document.getElementById('audGen').onclick=()=>{
+  const err=document.getElementById('audErr'),res=document.getElementById('audResult');
+  err.textContent="";
+  if(!document.getElementById('audAuth').checked){err.textContent="Marca la confirmación de autorización para generar el plan.";return;}
+  let raw=document.getElementById('audUrl').value.trim();
+  if(!raw){err.textContent="Introduce una URL de objetivo.";return;}
+  if(!/^https?:\/\//i.test(raw))raw="https://"+raw;
+  let u;try{u=new URL(raw);}catch(_){err.textContent="URL inválida.";return;}
+  const host=u.hostname, scheme=u.protocol.replace(":",""), port=u.port||(scheme==="https"?"443":"80"), path=u.pathname||"/";
+  const rows=[
+    ["Esquema",scheme.toUpperCase(),scheme==="https"],
+    ["Host",host,true],
+    ["Puerto",port,false],
+    ["Ruta",path,false],
+    ["Transporte",scheme==="https"?"Cifrado (TLS)":"Sin cifrar — revisar",scheme==="https"],
+    ["Tipo de host",isPrivateHost(host)?"Interno / privado":"Público",false]
+  ];
+  document.getElementById('audBreakdown').innerHTML=rows.map(([k,v,ok])=>
+    `<div class="sub-cell"><div class="k">${k}</div><div class="v ${ok?'big':''}" ${k==='Transporte'&&scheme!=='https'?'style="color:var(--high)"':''}>${esc(v)}</div></div>`).join("");
+  document.getElementById('audChecklist').innerHTML=AUD_CHECKS.map((c,i)=>
+    `<div class="acheck" data-ac="${i}">
+       <div class="acheck-head">
+         <input type="checkbox" title="Marcar como hecho">
+         <span class="acheck-title">${c.t}</span>
+         <span class="acheck-chev">▶</span>
+       </div>
+       <div class="acheck-manual">
+         <div class="man-block"><div class="man-label q">Qué</div><div class="man-text">${c.q}</div></div>
+         <div class="man-block"><div class="man-label c">Cómo</div><div class="man-text">${c.c}</div></div>
+         <div class="man-block"><div class="man-label b">Qué buscar</div><div class="man-text">${c.b}</div></div>
+       </div>
+     </div>`).join("");
+  document.querySelectorAll('#audChecklist .acheck').forEach(el=>{
+    const cb=el.querySelector('input'), head=el.querySelector('.acheck-head');
+    cb.onclick=e=>e.stopPropagation();
+    cb.onchange=e=>el.classList.toggle('done',e.target.checked);
+    head.onclick=()=>el.classList.toggle('open');
+  });
+  document.getElementById('audCommands').innerHTML=audCommands(host).map(([label,kali,win,ios])=>{
+    const split=s=>({cmd:s.split('   ::')[0],note:s.includes('::')?s.split('::').slice(1).join('::').trim():''});
+    const osRow=(os,color,raw)=>{const{cmd,note}=split(raw);return `<div style="display:flex;gap:6px;align-items:stretch;margin-top:4px">
+        <span style="font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(${color});border:1px solid var(--line);border-radius:4px;padding:0 6px;display:flex;align-items:center;flex:0 0 42px;justify-content:center">${os}</span>
+        <code style="flex:1;min-width:0;font-family:var(--mono);font-size:11.5px;color:var(--text);background:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 10px;overflow:auto;white-space:nowrap">${esc(cmd)}${note?` <span style="color:var(--muted-2)">:: ${esc(note)}</span>`:''}</code>
+        <button class="btn ghost sm cmd-copy" data-cmd="${esc(cmd)}">⧉</button>
+      </div>`;};
+    return `<div style="margin-bottom:13px"><div style="font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2px">${label}</div>
+      ${osRow('KALI','--low',kali)}
+      ${osRow('WIN','--info',win)}
+      ${osRow('iOS','--med',ios)}</div>`;
+  }).join("");
+  document.querySelectorAll('.cmd-copy').forEach(b=>b.onclick=()=>{navigator.clipboard?.writeText(b.dataset.cmd);const o=b.textContent;b.textContent="✓";setTimeout(()=>b.textContent=o,1000);});
+  audBuildRunbook(host,scheme);
+  lastAudit={host,scheme,port,path,transport:scheme==="https"?"Cifrado (TLS)":"Sin cifrar",type:isPrivateHost(host)?"Interno/privado":"Público"};
+  res.style.display="block";
+};
+
+let audRunbookText="";
+function audBuildRunbook(host,scheme){
+  const base=`${scheme}://${host}`;
+  audRunbookText=
+`#!/usr/bin/env bash
+# ─────────────────────────────────────────────
+# SIGNAL · Runbook de reconocimiento autorizado
+# Objetivo : ${host}
+# Generado : ${new Date().toISOString().slice(0,16).replace('T',' ')}
+# AVISO    : ejecutar SOLO dentro del alcance autorizado por escrito.
+# ─────────────────────────────────────────────
+set -uo pipefail
+TARGET="${host}"
+BASE="${base}"
+
+# 1 · Resolución y registros DNS
+dig +short "$TARGET"
+dig "$TARGET" ANY
+
+# 2 · Información de dominio
+whois "$TARGET"
+
+# 3 · Certificados y subdominios (pasivo)
+#     Revisar en el navegador: https://crt.sh/?q=%25.${host}
+
+# 4 · Puertos y servicios
+nmap -sV -sC -p- "$TARGET"
+
+# 5 · Configuración TLS/SSL
+testssl.sh "$TARGET"
+
+# 6 · Cabeceras HTTP
+#     Pega la salida en el analizador de cabeceras de SIGNAL.
+curl -sI "$BASE"
+
+# 7 · Tecnologías web
+whatweb "$BASE"
+
+# 8 · Enumeración de rutas (ajusta la wordlist)
+gobuster dir -u "$BASE" -w /usr/share/wordlists/dirb/common.txt
+
+echo "Recon completado para $TARGET"
+`;
+  document.getElementById('audRunbook').textContent=audRunbookText;
+}
+document.getElementById('audRunCopy')&&(document.getElementById('audRunCopy').onclick=()=>{
+  navigator.clipboard?.writeText(audRunbookText);
+  const b=document.getElementById('audRunCopy'),o=b.textContent;b.textContent="Copiado ✓";setTimeout(()=>b.textContent=o,1200);
+});
+document.getElementById('audRunDl')&&(document.getElementById('audRunDl').onclick=()=>{
+  const blob=new Blob([audRunbookText],{type:"text/x-shellscript"});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download="recon_runbook.sh";a.click();URL.revokeObjectURL(a.href);
+});
+
+const SEC_HEADERS=[
+  {h:"strict-transport-security",name:"HSTS",miss:"Sin HSTS: el navegador puede degradar a HTTP. Añade Strict-Transport-Security con max-age largo.",ok:"Fuerza HTTPS en el cliente."},
+  {h:"content-security-policy",name:"CSP",miss:"Sin CSP: mayor exposición a XSS e inyección de contenido. Define una política restrictiva.",ok:"Restringe orígenes de scripts y recursos."},
+  {h:"x-frame-options",name:"X-Frame-Options",miss:"Sin protección anti-clickjacking. Usa X-Frame-Options o frame-ancestors en CSP.",ok:"Mitiga clickjacking."},
+  {h:"x-content-type-options",name:"X-Content-Type-Options",miss:"Falta nosniff: el navegador puede inferir tipos MIME. Añade 'nosniff'.",ok:"Evita MIME sniffing."},
+  {h:"referrer-policy",name:"Referrer-Policy",miss:"Sin Referrer-Policy: puede filtrar URLs internas en el referer.",ok:"Controla la fuga de referer."},
+  {h:"permissions-policy",name:"Permissions-Policy",miss:"Sin Permissions-Policy: no se restringen APIs del navegador (cámara, geo…).",ok:"Limita APIs del navegador."}
+];
+document.getElementById('audAnalyze')&&(document.getElementById('audAnalyze').onclick=()=>{
+  const txt=document.getElementById('audHeaders').value.toLowerCase();
+  const out=document.getElementById('audHeaderOut');
+  if(!txt.trim()){out.innerHTML='<div class="err">Pega la salida de curl -I primero.</div>';return;}
+  let present=0;
+  const rows=SEC_HEADERS.map(s=>{
+    const has=txt.includes(s.h);
+    if(has)present++;
+    const cls=has?'low':'high';
+    return `<div class="card finding spine s-${cls}" style="padding:11px 14px;padding-left:18px;margin-bottom:6px">
+      <div class="meta"><div class="ftitle" style="font-size:12.5px">${s.name}</div>
+      <div class="fsub" style="white-space:normal">${has?s.ok:s.miss}</div></div>
+      <span class="sev-chip sev-${cls}">${has?'Presente':'Ausente'}</span></div>`;
+  }).join("");
+  // info disclosure
+  const leaks=[];
+  if(/server:\s*\S+\/[\d.]+/.test(txt))leaks.push("La cabecera Server revela versión del software.");
+  if(txt.includes("x-powered-by"))leaks.push("X-Powered-By revela la tecnología del backend.");
+  const leakHtml=leaks.length?`<div class="card finding spine s-med" style="padding:11px 14px;padding-left:18px;margin-top:6px">
+    <div class="meta"><div class="ftitle" style="font-size:12.5px">Divulgación de información</div>
+    <div class="fsub" style="white-space:normal">${leaks.join(" ")}</div></div><span class="sev-chip sev-med">Revisar</span></div>`:"";
+  out.innerHTML=`<div style="font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-bottom:10px">${present}/${SEC_HEADERS.length} cabeceras de seguridad presentes</div>${rows}${leakHtml}`;
+  const missing=SEC_HEADERS.filter(s=>!txt.includes(s.h)).map(s=>s.name);
+  lastHeaders={present,total:SEC_HEADERS.length,missing,leaks};
+  const pending=missing.length+(leaks.length?1:0);
+  if(pending){
+    out.innerHTML+=`<button class="btn sm" id="hdrToTriage" style="margin-top:10px">Enviar ${pending} al triage</button> <span id="hdrTriageMsg" style="font-family:var(--mono);font-size:11px;color:var(--low)"></span>`;
+    document.getElementById('hdrToTriage').onclick=()=>{
+      const asset=(lastAudit&&lastAudit.host)||'objetivo';
+      const items=missing.map(n=>({title:"Cabecera de seguridad ausente: "+n,asset,score:HDR_SCORE[n]||3.1}));
+      if(leaks.length)items.push({title:"Divulgación de versión en cabeceras",asset,score:3.7});
+      const n=pushTriage(items);
+      document.getElementById('hdrTriageMsg').textContent=n?`${n} añadido(s) ✓`:"ya estaban en triage";
+    };
+  }
+});
+const HDR_SCORE={HSTS:4.3,CSP:5.3,"X-Frame-Options":4.3,"X-Content-Type-Options":3.1,"Referrer-Policy":2.4,"Permissions-Policy":2.4};
+
+/* ----- estado para el reporte ----- */
+let lastAudit=null, lastHeaders=null, lastNmap=null, lastTech=null;
+
+/* ----- volcado a triage (dedup por título+activo) ----- */
+function pushTriage(items){
+  let added=0;
+  items.forEach(it=>{
+    if(findings.some(f=>f.title===it.title&&f.asset===it.asset))return;
+    findings.push({id:Date.now()+Math.random(),title:it.title,asset:it.asset,score:it.score,status:'Abierto'});
+    added++;
+  });
+  renderTriage();
+  return added;
+}
+
+/* ----- Parser de nmap ----- */
+const RISKY={
+  telnet:["crit","Protocolo en texto plano: credenciales expuestas. Debería deshabilitarse."],
+  ftp:["high","FTP suele ir en texto plano. Verificar si admite anónimo; preferir SFTP/FTPS."],
+  "ms-wbt-server":["high","RDP expuesto: superficie crítica (cf. BlueKeep). Restringir por VPN."],
+  rdp:["high","RDP expuesto: restringir por VPN y exigir NLA."],
+  "microsoft-ds":["high","SMB expuesto: histórico de fallos graves (cf. EternalBlue). Segmentar."],
+  netbios:["high","NetBIOS expuesto: filtra información de red. Bloquear en perímetro."],
+  vnc:["high","VNC suele tener autenticación débil. Tunelizar y restringir."],
+  snmp:["high","SNMP puede filtrar info con community strings por defecto."],
+  mysql:["high","Base de datos expuesta a red. No debería ser accesible públicamente."],
+  "ms-sql-s":["high","SQL Server expuesto a red. Restringir a hosts autorizados."],
+  postgresql:["high","PostgreSQL expuesto a red. Restringir acceso."],
+  mongodb:["high","MongoDB expuesto: riesgo de acceso sin autenticación."],
+  redis:["high","Redis expuesto: a menudo sin autenticación por defecto."],
+  ldap:["med","LDAP expuesto puede permitir enumeración. Revisar binds anónimos."],
+  smtp:["med","SMTP: revisar relay abierto y cifrado STARTTLS."],
+  http:["med","HTTP sin cifrar: revisar redirección a HTTPS y cabeceras."],
+  ssh:["low","SSH: revisar versión, autenticación por clave y usuarios permitidos."],
+  https:["info","HTTPS: revisar configuración TLS y cabeceras de seguridad."],
+  "ssl/http":["info","HTTPS: revisar configuración TLS y cabeceras de seguridad."],
+  domain:["low","DNS expuesto: revisar transferencias de zona (AXFR) y recursión."]
+};
+function parseNmap(text){
+  const out=[];
+  text.split(/\r?\n/).forEach(line=>{
+    const m=line.match(/^(\d{1,5})\/(tcp|udp)\s+(open|filtered|open\|filtered)\s+([^\s]+)\s*(.*)$/i);
+    if(m){
+      const[,port,proto,state,service,version]=m;
+      const key=service.toLowerCase();
+      const[sev,note]=RISKY[key]||["info","Servicio detectado. Revisar necesidad de exposición y versión."];
+      out.push({port:+port,proto,state,service,version:version.trim(),sev,note});
+    }
+  });
+  return out.sort((a,b)=>{const o={crit:0,high:1,med:2,low:3,info:4};return o[a.sev]-o[b.sev]||a.port-b.port;});
+}
+document.getElementById('audNmapBtn')&&(document.getElementById('audNmapBtn').onclick=()=>{
+  const out=document.getElementById('audNmapOut');
+  const res=parseNmap(document.getElementById('audNmap').value);
+  if(!res.length){out.innerHTML='<div class="err">No se reconocieron líneas de puertos. Pega la salida estándar de nmap.</div>';lastNmap=null;return;}
+  lastNmap=res;
+  const labels={crit:'Crítica',high:'Alta',med:'Media',low:'Baja',info:'Info'};
+  out.innerHTML=`<div style="font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-bottom:10px">${res.length} puerto(s) abierto(s) detectado(s)</div>`+
+    res.map(r=>`<div class="card finding spine s-${r.sev}" style="padding:11px 14px;padding-left:18px;margin-bottom:6px">
+      <div class="fscore" style="font-size:14px;width:62px;color:var(--${r.sev})">${r.port}/${r.proto}</div>
+      <div class="meta"><div class="ftitle" style="font-size:12.5px">${esc(r.service)}${r.version?' · '+esc(r.version):''}</div>
+      <div class="fsub" style="white-space:normal">${r.note}</div></div>
+      <span class="sev-chip sev-${r.sev}">${labels[r.sev]}</span></div>`).join("");
+  const notable=res.filter(r=>['crit','high','med'].includes(r.sev));
+  if(notable.length){
+    out.innerHTML+=`<button class="btn sm" id="nmapToTriage" style="margin-top:10px">Enviar ${notable.length} al triage</button> <span id="nmapTriageMsg" style="font-family:var(--mono);font-size:11px;color:var(--low)"></span>`;
+    const NSCORE={crit:9.5,high:8.0,med:5.5};
+    document.getElementById('nmapToTriage').onclick=()=>{
+      const host=(lastAudit&&lastAudit.host)||'objetivo';
+      const items=notable.map(r=>({title:`Puerto expuesto: ${r.port}/${r.proto} (${r.service})`,asset:host,score:NSCORE[r.sev]}));
+      const n=pushTriage(items);
+      document.getElementById('nmapTriageMsg').textContent=n?`${n} añadido(s) ✓`:"ya estaban en triage";
+    };
+  }
+});
+
+/* ===================== 07 · Tecnologías y CVEs ===================== */
+/* Base curada de CVEs reales por versión. Verificar contra NVD y la base de WPScan. */
+const TECH_CVE={
+  wordpress:{label:"WordPress (core)",cves:[
+    {id:"CVE-2022-21661",score:8.0,aff:[{lt:"5.8.3"}],title:"Inyección SQL vía WP_Query",
+     desc:"Una consulta mal saneada en WP_Query/WP_Meta_Query permite inyección SQL a través de entradas controladas por el atacante.",
+     detect:"Versión de WordPress inferior a 5.8.3.",rem:"Actualizar el núcleo a 5.8.3 o superior."},
+    {id:"CVE-2018-6389",score:7.5,aff:[{lte:"4.9.2"}],title:"Denegación de servicio vía load-scripts.php",
+     desc:"El endpoint load-scripts.php permite solicitar muchos scripts a la vez, agotando recursos del servidor.",
+     detect:"Versión ≤ 4.9.2 con load-scripts.php accesible sin autenticación.",rem:"Actualizar; restringir o cachear load-scripts.php; aplicar limitación de tasa."},
+    {id:"CVE-2017-5487",score:5.3,aff:[{gte:"4.7",lt:"4.7.2"}],title:"Enumeración de usuarios por REST API",
+     desc:"El endpoint wp-json/wp/v2/users expone nombres de usuario sin autenticación.",
+     detect:"Solicitar /wp-json/wp/v2/users y observar si devuelve la lista de usuarios.",rem:"Actualizar a 4.7.2+; restringir el endpoint de usuarios de la REST API."}]},
+  "contact-form-7":{label:"Contact Form 7 (plugin)",cves:[
+    {id:"CVE-2020-35489",score:9.8,aff:[{lte:"5.3.1"}],title:"Subida de archivos sin restricción",
+     desc:"El plugin no sanea el nombre del archivo subido, permitiendo cargar ficheros arbitrarios.",
+     detect:"Versión del plugin ≤ 5.3.1 (revisar readme.txt del plugin).",rem:"Actualizar Contact Form 7 a 5.3.2 o superior."}]},
+  elementor:{label:"Elementor (plugin)",cves:[
+    {id:"CVE-2022-1329",score:9.8,aff:[{gte:"3.6.0",lt:"3.6.3"}],title:"Acceso no autenticado a funciones / RCE",
+     desc:"Falta de control de acceso en un módulo permite a usuarios no autorizados ejecutar acciones sensibles.",
+     detect:"Elementor Pro entre 3.6.0 y 3.6.2.",rem:"Actualizar Elementor a 3.6.3 o superior."}]},
+  drupal:{label:"Drupal (core)",cves:[
+    {id:"CVE-2018-7600",score:9.8,aff:[{gte:"7.0",lt:"7.58"},{gte:"8.0",lt:"8.5.1"}],title:"Drupalgeddon2 (RCE)",
+     desc:"Validación insuficiente de entrada en varios subsistemas permite ejecución remota de código sin autenticación.",
+     detect:"Drupal 7.x < 7.58 u 8.x < 8.5.1.",rem:"Actualizar a 7.58 / 8.5.1+ o aplicar el parche oficial."},
+    {id:"CVE-2014-3704",score:7.5,aff:[{gte:"7.0",lt:"7.32"}],title:"Drupalgeddon (inyección SQL)",
+     desc:"La capa de base de datos permite inyección SQL que puede derivar en compromiso total del sitio.",
+     detect:"Drupal 7.x < 7.32.",rem:"Actualizar a 7.32+ o aplicar el parche."}]},
+  apache:{label:"Apache HTTP Server",cves:[
+    {id:"CVE-2021-41773",score:7.5,aff:[{eq:"2.4.49"}],title:"Path traversal / posible RCE",
+     desc:"Normalización de rutas defectuosa permite path traversal y, con ciertos módulos, ejecución de código.",
+     detect:"Cabecera Server con Apache/2.4.49.",rem:"Actualizar a 2.4.51 o superior; revisar 'Require all denied' en directorios raíz."}]},
+  openssl:{label:"OpenSSL",cves:[
+    {id:"CVE-2014-0160",score:7.5,aff:[{gte:"1.0.1",lte:"1.0.1f"}],title:"Heartbleed",
+     desc:"Lectura fuera de límites en la extensión heartbeat de TLS expone memoria del proceso.",
+     detect:"OpenSSL 1.0.1 a 1.0.1f; comprobar con un test de Heartbleed.",rem:"Actualizar a 1.0.1g+, reemitir certificados y rotar secretos expuestos."}]},
+  jquery:{label:"jQuery",cves:[
+    {id:"CVE-2020-11022",score:6.1,aff:[{lt:"3.5.0"}],title:"XSS al manipular HTML no confiable",
+     desc:"Pasar HTML de fuente no confiable a métodos de manipulación del DOM puede ejecutar scripts.",
+     detect:"jQuery < 3.5.0.",rem:"Actualizar a 3.5.0 o superior; sanear el HTML antes de inyectarlo."}]}
+};
+/* patrones para extraer tecnología+versión de la evidencia pegada */
+const TECH_PATTERNS=[
+  ["wordpress",/wordpress[\s\/\[]+v?(\d+\.\d+(?:\.\d+)?)/i],
+  ["drupal",/drupal[\s\/\[]+v?(\d+\.\d+(?:\.\d+)?)/i],
+  ["apache",/apache\/(\d+\.\d+\.\d+)/i],
+  ["openssl",/openssl\/?\s*(\d+\.\d+\.\d+[a-z]?)/i],
+  ["jquery",/jquery[\/\-\s]?v?(\d+\.\d+\.\d+)/i],
+  ["contact-form-7",/contact-form-7[^\d]{0,40}?(\d+\.\d+(?:\.\d+)?)/i],
+  ["elementor",/elementor[^\d]{0,40}?(\d+\.\d+(?:\.\d+)?)/i]
+];
+function vcmp(a,b){const pa=(a+"").split('.'),pb=(b+"").split('.');
+  for(let i=0;i<Math.max(pa.length,pb.length);i++){
+    const x=parseInt(pa[i]||0,10),y=parseInt(pb[i]||0,10);
+    if(x!==y)return x<y?-1:1;
+    const la=(pa[i]||"").replace(/\d/g,''),lb=(pb[i]||"").replace(/\d/g,'');
+    if(la!==lb)return la<lb?-1:1;
+  }return 0;}
+function inRange(v,r){
+  if(r.eq)return vcmp(v,r.eq)===0;
+  if(r.gte&&vcmp(v,r.gte)<0)return false;
+  if(r.lt&&vcmp(v,r.lt)>=0)return false;
+  if(r.lte&&vcmp(v,r.lte)>0)return false;
+  return true;
+}
+function cvesFor(tech,version){
+  const t=TECH_CVE[tech];if(!t)return[];
+  return t.cves.filter(c=>c.aff.some(r=>inRange(version,r)));
+}
+let detectedTech=[]; // {tech,version}
+function techManualOptions(){
+  const sel=document.getElementById('techManualName');
+  sel.innerHTML=Object.keys(TECH_CVE).map(k=>`<option value="${k}">${TECH_CVE[k].label}</option>`).join("");
+}
+function addDetected(tech,version){
+  if(!TECH_CVE[tech]||!version)return;
+  if(detectedTech.some(d=>d.tech===tech&&d.version===version))return;
+  detectedTech.push({tech,version});
+}
+function renderTech(){
+  const wrap=document.getElementById('techResults');
+  if(!detectedTech.length){wrap.innerHTML='<div class="card empty">Aún no hay tecnologías identificadas. Pega evidencia o añádelas a mano.</div>';lastTech=null;return;}
+  lastTech=[];
+  wrap.innerHTML=detectedTech.map((d,i)=>{
+    const label=TECH_CVE[d.tech].label, cves=cvesFor(d.tech,d.version);
+    lastTech.push({label,version:d.version,cves});
+    const head=`<div class="cve-head" style="cursor:default">
+      <div><span class="cve-id">${esc(label)}</span> <span class="cve-alias">v${esc(d.version)}</span></div>
+      <span class="sev-chip sev-${cves.length?sevOf(Math.max(...cves.map(c=>c.score)))[0]:'low'}">${cves.length?cves.length+' CVE'+(cves.length>1?'s':''):'sin CVEs en la base'}</span>
+      <button class="btn ghost sm" data-rm="${i}" style="margin-left:auto">✕</button></div>`;
+    const body=cves.length?cves.sort((a,b)=>b.score-a.score).map(c=>{
+      const[cls,lbl]=sevOf(c.score);
+      return `<div class="cve-row spine s-${cls}" style="padding-left:14px">
+        <div class="rk">${c.id} · ${lbl} · CVSS ${c.score.toFixed(1)}</div>
+        <div class="rv" style="font-weight:600;margin-bottom:4px">${c.title}</div>
+        <div class="rv">${c.desc}</div>
+        <div style="margin-top:8px"><div class="rk" style="color:var(--low)">Detección</div><div class="rv">${c.detect}</div></div>
+        <div style="margin-top:6px"><div class="rk" style="color:var(--low)">Remediación</div><div class="rv">${c.rem}</div></div></div>`;
+    }).join(""):`<div class="cve-row"><div class="rv" style="color:var(--muted)">No hay CVEs para esta versión en la base curada. Verifica igualmente en NVD y en la base de WPScan.</div></div>`;
+    const sendBtn=cves.length?`<div style="padding:12px 0 2px"><button class="btn sm tech-triage" data-i="${i}">Enviar ${cves.length} al triage</button> <span class="tt-msg" data-i="${i}" style="font-family:var(--mono);font-size:11px;color:var(--low)"></span></div>`:"";
+    return `<div class="card cve open" style="margin-bottom:9px;padding-left:3px">${head}<div class="cve-body" style="display:block">${body}${sendBtn}</div></div>`;
+  }).join("");
+  wrap.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{detectedTech.splice(+b.dataset.rm,1);renderTech();});
+  wrap.querySelectorAll('.tech-triage').forEach(b=>b.onclick=()=>{
+    const d=detectedTech[+b.dataset.i],label=TECH_CVE[d.tech].label,cves=cvesFor(d.tech,d.version);
+    const host=(lastAudit&&lastAudit.host)||label;
+    const items=cves.map(c=>({title:`${label} ${d.version} — ${c.id}: ${c.title}`,asset:host,score:c.score}));
+    const n=pushTriage(items);
+    wrap.querySelector(`.tt-msg[data-i="${b.dataset.i}"]`).textContent=n?`${n} añadido(s) ✓`:"ya estaban en triage";
+  });
+}
+document.getElementById('techParse')&&(document.getElementById('techParse').onclick=()=>{
+  const err=document.getElementById('techErr');err.textContent="";
+  const text=document.getElementById('techInput').value;
+  if(!text.trim()){err.textContent="Pega evidencia primero o usa el añadido manual.";return;}
+  let found=0;
+  TECH_PATTERNS.forEach(([tech,re])=>{const m=text.match(re);if(m){addDetected(tech,m[1]);found++;}});
+  if(!found)err.textContent="No se reconocieron versiones. Prueba con el código fuente, las cabeceras o añade a mano.";
+  renderTech();
+});
+document.getElementById('techManualAdd')&&(document.getElementById('techManualAdd').onclick=()=>{
+  const err=document.getElementById('techErr');err.textContent="";
+  const tech=document.getElementById('techManualName').value;
+  const ver=document.getElementById('techManualVer').value.trim();
+  if(!/^\d+\.\d+/.test(ver)){err.textContent="Introduce una versión válida (p. ej. 5.7.2).";return;}
+  addDetected(tech,ver);document.getElementById('techManualVer').value="";renderTech();
+});
+techManualOptions();renderTech();
+
+/* ===================== Exportar reporte ===================== */
+function val(id){return (document.getElementById(id).value||"").trim();}
+function exportReport(){
+  const now=new Date().toISOString().slice(0,16).replace('T',' ');
+  let md=`# Reporte de engagement · SIGNAL\n\n`;
+  md+=`_Generado: ${now}_\n\n`;
+  md+=`> Documento de trabajo para una evaluación autorizada. Manéjalo según el acuerdo de confidencialidad del engagement.\n\n`;
+
+  md+=`## 1 · Definición del engagement\n\n`;
+  md+=`| Campo | Valor |\n|---|---|\n`;
+  md+=`| Cliente | ${val('eng-client')||'—'} |\n`;
+  md+=`| Autorización | ${val('eng-auth')||'—'} |\n`;
+  md+=`| Ventana de pruebas | ${val('eng-window')||'—'} |\n`;
+  md+=`| Tipo | ${document.getElementById('eng-type').value} |\n\n`;
+  md+=`**En alcance:**\n\n${val('eng-in')||'—'}\n\n`;
+  md+=`**Fuera de alcance:**\n\n${val('eng-out')||'—'}\n\n`;
+
+  // checklist
+  let total=0,done=0; const phaseLines=[];
+  PHASES.forEach((p,pi)=>{
+    const items=p.items.map((it,ii)=>{const on=!!engState[pi+'-'+ii];total++;if(on)done++;return `- [${on?'x':' '}] ${it}`;});
+    phaseLines.push(`### ${String(pi+1).padStart(2,'0')} · ${p.name}\n${items.join('\n')}`);
+  });
+  const pct=total?Math.round(done/total*100):0;
+  md+=`## 2 · Progreso del checklist — ${pct}% (${done}/${total})\n\n${phaseLines.join('\n\n')}\n\n`;
+
+  // findings
+  md+=`## 3 · Hallazgos (triage)\n\n`;
+  if(findings.length){
+    const sorted=[...findings].sort((a,b)=>b.score-a.score);
+    md+=`| CVSS | Severidad | Hallazgo | Activo | Estado |\n|---|---|---|---|---|\n`;
+    sorted.forEach(f=>{md+=`| ${f.score.toFixed(1)} | ${sevOf(f.score)[1]} | ${f.title} | ${f.asset||'—'} | ${f.status} |\n`;});
+    md+=`\n`;
+  } else md+=`_Sin hallazgos registrados._\n\n`;
+
+  // audit
+  md+=`## 4 · Auditoría de objetivo\n\n`;
+  if(lastAudit){
+    md+=`| Campo | Valor |\n|---|---|\n`;
+    md+=`| Host | ${lastAudit.host} |\n| Esquema | ${lastAudit.scheme.toUpperCase()} |\n| Puerto | ${lastAudit.port} |\n| Ruta | ${lastAudit.path} |\n| Transporte | ${lastAudit.transport} |\n| Tipo de host | ${lastAudit.type} |\n\n`;
+  } else md+=`_No se generó plan de auditoría._\n\n`;
+
+  if(lastHeaders){
+    md+=`### Cabeceras de seguridad — ${lastHeaders.present}/${lastHeaders.total} presentes\n\n`;
+    md+=lastHeaders.missing.length?`Ausentes: ${lastHeaders.missing.join(', ')}.\n\n`:`Todas las cabeceras revisadas están presentes.\n\n`;
+    if(lastHeaders.leaks.length)md+=`Divulgación: ${lastHeaders.leaks.join(' ')}\n\n`;
+  }
+  if(lastNmap){
+    md+=`### Puertos abiertos (nmap)\n\n| Puerto | Servicio | Versión | Atención |\n|---|---|---|---|\n`;
+    const lbl={crit:'Crítica',high:'Alta',med:'Media',low:'Baja',info:'Info'};
+    lastNmap.forEach(r=>{md+=`| ${r.port}/${r.proto} | ${r.service} | ${r.version||'—'} | ${lbl[r.sev]} |\n`;});
+    md+=`\n`;
+  }
+
+  // tecnologías y CVEs
+  md+=`## 5 · Tecnologías y CVEs conocidas\n\n`;
+  if(lastTech&&lastTech.length){
+    lastTech.forEach(t=>{
+      md+=`### ${t.label} v${t.version}\n\n`;
+      if(t.cves.length){
+        md+=`| CVE | CVSS | Vulnerabilidad | Remediación |\n|---|---|---|---|\n`;
+        t.cves.forEach(c=>{md+=`| ${c.id} | ${c.score.toFixed(1)} | ${c.title} | ${c.rem} |\n`;});
+        md+=`\n`;
+      } else md+=`_Sin CVEs en la base curada; verificar en NVD/WPScan._\n\n`;
+    });
+  } else md+=`_No se identificaron tecnologías._\n\n`;
+
+  // análisis de página HTML
+  md+=`## 6 · Análisis de página (HTML)\n\n`;
+  if((lastPageFindings&&lastPageFindings.length)||(lastPageTech&&lastPageTech.length)){
+    if(lastPageTech&&lastPageTech.length){
+      md+=`**Tecnologías detectadas en la página:** `;
+      md+=lastPageTech.map(d=>{const l=TECH_CVE[d.tech]?TECH_CVE[d.tech].label:d.tech;return `${l} v${d.version}`;}).join(', ')+`\n\n`;
+    }
+    if(lastPageFindings&&lastPageFindings.length){
+      const fs=[...lastPageFindings].sort((a,b)=>b.score-a.score);
+      md+=`| CVSS | Severidad | Hallazgo | Detalle |\n|---|---|---|---|\n`;
+      fs.forEach(f=>{md+=`| ${f.score.toFixed(1)} | ${sevOf(f.score)[1]} | ${f.title} | ${(f.detail||'').replace(/\|/g,'\\|')} |\n`;});
+      md+=`\n`;
+    } else md+=`_Sin hallazgos automáticos en la página._\n\n`;
+  } else md+=`_No se analizó ninguna página HTML._\n\n`;
+
+  md+=`---\n_Generado con SIGNAL. Las severidades sugeridas son orientativas y requieren validación manual. La base de CVEs es un conjunto curado: contrástalo con NVD y la base de WPScan._\n_Elaborado por Juan Cardona._\n`;
+  const blob=new Blob([md],{type:"text/markdown"});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  const client=(val('eng-client')||'engagement').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  a.download=`reporte_${client}.md`;a.click();URL.revokeObjectURL(a.href);
+}
+document.getElementById('exportReport')&&(document.getElementById('exportReport').onclick=()=>{
+  exportReport();
+  const b=document.getElementById('exportReport'),o=b.textContent;b.textContent="Descargado ✓";setTimeout(()=>b.textContent=o,1300);
+});
+
+/* ===================== 08 · Análisis de página HTML ===================== */
+let lastPageFindings=null, lastPageTech=null;
+function analyzePage(html){
+  const doc=new DOMParser().parseFromString(html,'text/html'); // no ejecuta scripts
+  const F=[]; const add=(score,title,detail)=>F.push({score,title,detail});
+  // 1 · tecnologías (reutiliza el motor del módulo 02)
+  const tech=[];
+  TECH_PATTERNS.forEach(([t,re])=>{const m=html.match(re);if(m&&!tech.some(x=>x.tech===t))tech.push({tech:t,version:m[1]});});
+  // 2 · formularios
+  const forms=[...doc.querySelectorAll('form')];
+  forms.forEach(f=>{
+    const action=f.getAttribute('action')||'(misma página)';
+    const method=(f.getAttribute('method')||'get').toUpperCase();
+    const pwd=f.querySelector('input[type=password]');
+    if(/^http:\/\//i.test(action))add(7.5,"Formulario envía por HTTP sin cifrar",`action="${action}" (${method}). Los datos viajarían en claro.`);
+    if(pwd){
+      if(method==='GET')add(8.0,"Formulario con contraseña por método GET",`Las credenciales irían en la URL. action="${action}".`);
+      const token=f.querySelector('input[type=hidden][name*=csrf i],input[type=hidden][name*=token i],input[name*=csrf i]');
+      if(!token)add(3.1,"Login sin token anti-CSRF aparente",`No se detecta campo oculto csrf/token en el formulario (action "${action}"). Verificar manualmente.`);
+    }
+  });
+  // 3 · recursos externos / contenido mixto
+  const resEls=[...doc.querySelectorAll('script[src],link[href],img[src],iframe[src]')];
+  const urls=resEls.map(e=>e.getAttribute('src')||e.getAttribute('href')).filter(Boolean);
+  const httpRes=urls.filter(u=>/^http:\/\//i.test(u));
+  if(httpRes.length)add(5.5,`Contenido mixto: ${httpRes.length} recurso(s) por HTTP`,`Recursos sin cifrar (p. ej. ${httpRes.slice(0,3).join(', ')}). Rompen el candado HTTPS.`);
+  const host=(lastAudit&&lastAudit.host)||'';
+  const domains=new Set();
+  urls.forEach(u=>{try{const d=new URL(u,host?'https://'+host:'https://_base_').hostname;if(d&&d!=='_base_'&&(!host||d!==host))domains.add(d);}catch(_){}});
+  if(domains.size)add(1.0,`${domains.size} dominio(s) de terceros referenciados`,[...domains].slice(0,8).join(', ')+(domains.size>8?'…':''));
+  // 4 · secretos y comentarios
+  const secrets=[];
+  if(/AKIA[0-9A-Z]{16}/.test(html))secrets.push('clave de acceso AWS (AKIA…)');
+  if(/AIza[0-9A-Za-z\-_]{35}/.test(html))secrets.push('clave de Google API (AIza…)');
+  if(/(api[_-]?key|secret|access[_-]?token|bearer)\s*[:=]\s*['"][^'"]{12,}['"]/i.test(html))secrets.push('asignación tipo api_key/secret/token con valor');
+  if(secrets.length)add(8.0,"Posible secreto expuesto en el código",`Patrón detectado: ${secrets.join('; ')}. Verificar y, si es real, rotarlo de inmediato.`);
+  const comments=html.match(/<!--([\s\S]*?)-->/g)||[];
+  const flagged=comments.filter(c=>/todo|fixme|password|passwd|secret|api[_-]?key|internal|debug|staging|backdoor|http:\/\//i.test(c));
+  if(flagged.length)add(3.1,`Comentarios HTML potencialmente sensibles (${flagged.length})`,`Contienen pistas como TODO/secret/internal. Ejemplo: ${flagged[0].replace(/<!--|-->/g,'').trim().slice(0,90)}…`);
+  const emails=[...new Set((html.match(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g)||[]))];
+  if(emails.length)add(1.0,`Correos expuestos (${emails.length})`,emails.slice(0,5).join(', ')+(emails.length>5?'…':''));
+  // 5 · enlaces sensibles y tabnabbing
+  const links=[...doc.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')||'');
+  const sens=[...new Set(links.filter(h=>/wp-login|wp-admin|\/admin|\/login|phpmyadmin|\.git|backup|\.sql/i.test(h)))];
+  if(sens.length)add(3.1,`Enlaces a rutas sensibles (${sens.length})`,sens.slice(0,5).join(', '));
+  const tabnab=[...doc.querySelectorAll('a[target=_blank]')].filter(a=>!/noopener/i.test(a.getAttribute('rel')||'')).length;
+  if(tabnab)add(1.0,`${tabnab} enlace(s) target=_blank sin rel=noopener`,"Riesgo de tabnabbing en navegadores antiguos.");
+  return {tech,findings:F,counts:{forms:forms.length,scripts:doc.querySelectorAll('script').length,links:links.length,resources:urls.length}};
+}
+function renderPageAnalysis(html){
+  const out=document.getElementById('paResults');
+  let data;try{data=analyzePage(html);}catch(e){out.innerHTML='<div class="err">No se pudo analizar el HTML. ¿El archivo es una página válida?</div>';return;}
+  lastPageFindings=data.findings;lastPageTech=data.tech;
+  const c=data.counts;
+  let h=`<div class="card card-pad" style="margin-bottom:14px"><div style="font-family:var(--mono);font-size:11.5px;color:var(--muted)">Resumen: ${c.forms} formulario(s) · ${c.scripts} script(s) · ${c.resources} recurso(s) · ${c.links} enlace(s)</div></div>`;
+  // tecnologías
+  if(data.tech.length){
+    h+=`<div class="card card-pad" style="margin-bottom:14px"><h2 class="sec" style="margin-bottom:10px">Tecnologías detectadas</h2>`;
+    h+=data.tech.map(d=>{
+      const label=TECH_CVE[d.tech]?TECH_CVE[d.tech].label:d.tech, cves=TECH_CVE[d.tech]?cvesFor(d.tech,d.version):[];
+      const cls=cves.length?sevOf(Math.max(...cves.map(x=>x.score)))[0]:'low';
+      return `<div class="card finding spine s-${cls}" style="padding:10px 14px;padding-left:18px;margin-bottom:6px">
+        <div class="meta"><div class="ftitle" style="font-size:12.5px">${esc(label)} <span style="color:var(--muted)">v${esc(d.version)}</span></div></div>
+        <span class="sev-chip sev-${cls}">${cves.length?cves.length+' CVE'+(cves.length>1?'s':''):'sin CVEs en base'}</span></div>`;
+    }).join("")+`</div>`;
+  }
+  // hallazgos
+  const fs=[...data.findings].sort((a,b)=>b.score-a.score);
+  h+=`<div class="card card-pad"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 class="sec" style="margin:0">Hallazgos del análisis</h2>`;
+  const totalTriage=fs.length+data.tech.reduce((n,d)=>n+(TECH_CVE[d.tech]?cvesFor(d.tech,d.version).length:0),0);
+  h+=totalTriage?`<button class="btn sm" id="paToTriage">Enviar ${totalTriage} al triage</button>`:'';
+  h+=`</div><div style="margin-top:12px">`;
+  if(fs.length){
+    h+=fs.map(f=>{const[cls,lbl]=sevOf(f.score);return `<div class="card finding spine s-${cls}" style="padding:11px 14px;padding-left:18px;margin-bottom:6px">
+      <div class="fscore" style="font-size:15px;width:42px;color:var(--${cls})">${f.score.toFixed(1)}</div>
+      <div class="meta"><div class="ftitle" style="font-size:12.5px">${esc(f.title)}</div>
+      <div class="fsub" style="white-space:normal">${esc(f.detail)}</div></div>
+      <span class="sev-chip sev-${cls}">${lbl}</span></div>`;}).join("");
+  } else h+=`<div class="empty" style="padding:24px">Sin hallazgos automáticos. Revisa igualmente de forma manual.</div>`;
+  h+=`</div></div>`;
+  out.innerHTML=h;
+  const btn=document.getElementById('paToTriage');
+  if(btn)btn.onclick=()=>{
+    const host=(lastAudit&&lastAudit.host)||'página analizada';
+    const items=fs.map(f=>({title:`[Página] ${f.title}`,asset:host,score:f.score}));
+    data.tech.forEach(d=>{const label=TECH_CVE[d.tech]?TECH_CVE[d.tech].label:d.tech;(TECH_CVE[d.tech]?cvesFor(d.tech,d.version):[]).forEach(cv=>items.push({title:`${label} ${d.version} — ${cv.id}: ${cv.title}`,asset:host,score:cv.score}));});
+    const n=pushTriage(items);
+    btn.textContent=n?`${n} añadido(s) al triage ✓`:"ya estaban en triage";
+  };
+}
+document.getElementById('paAnalyze')&&(document.getElementById('paAnalyze').onclick=()=>{
+  const err=document.getElementById('paErr');err.textContent="";
+  const file=document.getElementById('paFile').files[0];
+  const pasted=document.getElementById('paPaste').value;
+  if(file){
+    const r=new FileReader();
+    r.onload=ev=>renderPageAnalysis(ev.target.result);
+    r.onerror=()=>err.textContent="No se pudo leer el archivo.";
+    r.readAsText(file);
+  } else if(pasted.trim()){
+    renderPageAnalysis(pasted);
+  } else err.textContent="Carga un archivo HTML o pega el código fuente.";
+});
+
+/* ===================== 09 · Terminal local ===================== */
+(function(){
+  const out=document.getElementById('termOut'), inp=document.getElementById('termIn');
+  if(!out||!inp)return;
+  const hist=[]; let hi=0;
+  const NAV={audit:'Auditoría de objetivo',tech:'Tecnologías y CVEs',attack:'Referencia ATT&CK',engagement:'Gestor de engagement',calc:'Calculadoras',triage:'Triage de hallazgos',cve:'Referencia de CVEs',page:'Análisis de página HTML',term:'Terminal'};
+  const SHELL=['nmap','curl','dig','whois','testssl','gobuster','nikto','wget','ping','traceroute','nc','netcat','ssh','sqlmap','hydra','nslookup','whatweb','wpscan'];
+  function line(html){const d=document.createElement('div');d.innerHTML=html;out.appendChild(d);out.scrollTop=out.scrollHeight;}
+  function echo(cmd){line(`<span class="p">signal&gt;</span> ${esc(cmd)}`);}
+  function sevName(s){return sevOf(s)[1];}
+  function cvssFromVector(v){
+    const map={};v.replace(/^cvss:3\.[01]\//i,'').split('/').forEach(p=>{const a=p.split(':');if(a.length===2)map[a[0].toUpperCase()]=a[1].toUpperCase();});
+    if(!['AV','AC','PR','UI','S','C','I','A'].every(k=>k in map))return null;
+    const AVm={N:.85,A:.62,L:.55,P:.2}[map.AV],ACm={L:.77,H:.44}[map.AC],sc=map.S==='C';
+    const PRm=(sc?{N:.85,L:.68,H:.5}:{N:.85,L:.62,H:.27})[map.PR],UIm={N:.85,R:.62}[map.UI],cia={N:0,L:.22,H:.56};
+    if([AVm,ACm,PRm,UIm].some(x=>x===undefined)||[map.C,map.I,map.A].some(k=>cia[k]===undefined))return null;
+    const iss=1-((1-cia[map.C])*(1-cia[map.I])*(1-cia[map.A]));
+    const impact=sc?7.52*(iss-.029)-3.25*Math.pow(iss-.02,15):6.42*iss, expl=8.22*AVm*ACm*PRm*UIm;
+    return impact<=0?0:roundup(Math.min(sc?1.08*(impact+expl):impact+expl,10));
+  }
+  const CMDS={
+    help(){return ['Comandos (consola local de SIGNAL):',
+      '  help                 esta ayuda',
+      '  about                acerca de SIGNAL',
+      '  modules              lista de módulos',
+      '  goto &lt;módulo&gt;        ir a un módulo',
+      '  cvss &lt;vector&gt;        calcula CVSS 3.1',
+      '  subnet &lt;ip&gt;/&lt;cidr&gt;   calcula la subred',
+      '  cve &lt;tech&gt; &lt;ver&gt;     CVEs conocidas (ej: cve wordpress 5.7.2)',
+      '  nvd &lt;CVE-id&gt;         abre la ficha de la NVD',
+      '  triage               lista los hallazgos del triage',
+      '  clear                limpia la terminal','',
+      '<span class="muted">No ejecuta comandos del sistema. Para nmap/curl/etc., usa el runbook del módulo Auditoría.</span>'].join('\n');},
+    about(){return `SIGNAL · consola de evaluación autorizada\n${Object.keys(NAV).length} módulos.\n<span class="muted">Elaborado por Juan Cardona.</span>`;},
+    modules(){return Object.entries(NAV).map(([k,v])=>`  ${k.padEnd(11)} ${v}`).join('\n');},
+    goto(a){const v=(a[0]||'').toLowerCase();if(!NAV[v])return `<span class="warn">Módulo desconocido: ${esc(v||'(vacío)')}. Usa 'modules'.</span>`;const b=document.querySelector(`.nav-btn[data-view="${v}"]`);if(b)b.click();return `→ ${NAV[v]}`;},
+    cvss(a){const v=a.join('');if(!v)return "Uso: cvss CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H";const s=cvssFromVector(v);if(s===null)return '<span class="warn">Vector inválido. Incluye AV,AC,PR,UI,S,C,I,A con valores válidos.</span>';const cls=s>=9?'crit':s>=7?'warn':'ok';return `CVSS base: <span class="${cls}">${s.toFixed(1)} (${sevName(s)})</span>`;},
+    subnet(a){const m=a.join(' ').trim().match(/^(\d{1,3}(?:\.\d{1,3}){3})\s*[\/\s]\s*(\d{1,2})$/);if(!m)return "Uso: subnet 10.0.4.0/24";const ipInt=ipToInt(m[1].split('.').map(Number)),cidr=+m[2];if(ipInt===null)return '<span class="warn">IP inválida.</span>';if(cidr<0||cidr>32)return '<span class="warn">CIDR fuera de rango (0–32).</span>';const mask=cidr===0?0:(0xFFFFFFFF<<(32-cidr))>>>0,net=(ipInt&mask)>>>0,bc=(net|(~mask>>>0))>>>0,usable=cidr>=31?(cidr===32?1:2):Math.pow(2,32-cidr)-2;return [`Red:        ${intToIp(net)}/${cidr}`,`Broadcast:  ${intToIp(bc)}`,`Máscara:    ${intToIp(mask)}`,`Rango útil: ${intToIp(cidr>=31?net:net+1)} – ${intToIp(cidr>=31?bc:bc-1)}`,`Hosts:      ${usable.toLocaleString('es')}`].join('\n');},
+    cve(a){const tech=(a[0]||'').toLowerCase(),ver=a[1];if(!tech||!ver)return `Uso: cve &lt;tech&gt; &lt;versión&gt;\nDisponibles: ${Object.keys(TECH_CVE).join(', ')}`;if(!TECH_CVE[tech])return `<span class="warn">Tecnología desconocida: ${esc(tech)}.</span>\nDisponibles: ${Object.keys(TECH_CVE).join(', ')}`;const list=cvesFor(tech,ver);if(!list.length)return `Sin CVEs en la base para ${TECH_CVE[tech].label} v${esc(ver)}. Verifica en NVD.`;return `${TECH_CVE[tech].label} v${esc(ver)} — ${list.length} CVE(s):\n`+list.sort((x,y)=>y.score-x.score).map(c=>{const cls=c.score>=9?'crit':c.score>=7?'warn':'ok';return `  <span class="${cls}">${c.id}  ${c.score.toFixed(1)}</span>  ${esc(c.title)}`;}).join('\n');},
+    nvd(a){const m=(a[0]||'').toUpperCase().match(/^CVE[-\s]?(\d{4})[-\s]?(\d{4,})$/);if(!m)return '<span class="warn">Uso: nvd CVE-2021-44228</span>';const url=`https://nvd.nist.gov/vuln/detail/CVE-${m[1]}-${m[2]}`;window.open(url,'_blank','noopener,noreferrer');return `Abriendo ${url}`;},
+    triage(){if(!findings.length)return "Triage vacío.";return `${findings.length} hallazgo(s):\n`+[...findings].sort((x,y)=>y.score-x.score).map(f=>{const cls=f.score>=9?'crit':f.score>=7?'warn':'ok';return `  <span class="${cls}">${f.score.toFixed(1)}</span>  ${esc(f.title)} <span class="muted">[${esc(f.status)}]</span>`;}).join('\n');},
+    clear(){out.innerHTML='';return null;}
+  };
+  function run(raw){
+    const cmd=raw.trim();if(!cmd)return;echo(cmd);
+    const parts=cmd.split(/\s+/),name=parts[0].toLowerCase(),args=parts.slice(1);
+    if(SHELL.includes(name)){line(`<span class="muted">'${esc(name)}' es un comando del sistema; un navegador no puede ejecutarlo. Genéralo en el módulo Auditoría y córrelo en tu terminal autorizada.</span>`);return;}
+    if(CMDS[name]){const r=CMDS[name](args);if(r!=null)line(r);}
+    else line(`<span class="warn">comando no reconocido: ${esc(name)}</span> <span class="muted">— escribe 'help'</span>`);
+  }
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){const v=inp.value;if(v.trim()){hist.push(v);if(hist.length>60)hist.shift();}hi=hist.length;run(v);inp.value='';}
+    else if(e.key==='ArrowUp'){if(hist.length){hi=Math.max(0,hi-1);inp.value=hist[hi]||'';e.preventDefault();}}
+    else if(e.key==='ArrowDown'){if(hist.length){hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||'';e.preventDefault();}}
+  });
+  const tb=document.querySelector('.nav-btn[data-view="term"]');
+  if(tb)tb.addEventListener('click',()=>setTimeout(()=>inp.focus(),60));
+  line('<span class="ok">SIGNAL terminal</span> · consola local. Escribe <span class="p">help</span>.');
+})();
+</script>
+</body>
+</html>
